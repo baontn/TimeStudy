@@ -395,12 +395,18 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16
           <ul>
             <li>Nếu tên công đoạn trong dữ liệu có <span class="key">*2</span>, <span class="key">*3</span>… (ví dụ “Tra tay *2”), ứng dụng tự điền <span class="ui">Số chi tiết / sản phẩm</span> và ghi “theo tên công đoạn (*2)”. Vẫn có thể sửa bằng − / +.</li>
             <li>Số chi tiết và tên chi tiết là của <b>công đoạn</b>: mọi công nhân làm cùng công đoạn có cùng các chi tiết.</li>
+            <li><b>Xóa một chi tiết</b> (đặt thừa, hoặc công đoạn này không có chi tiết đó): bấm vào nút chi tiết cần xóa để chọn, rồi bấm <span class="key">🗑</span>. Được xóa <b>bất kỳ chi tiết nào</b>, không chỉ chi tiết cuối.
+              <ul><li>Ứng dụng hỏi lại và cho biết sẽ xóa bao nhiêu vòng đã bấm. Chi tiết chưa có vòng nào thì xóa ngay, không hỏi.</li>
+              <li>Chi tiết bị xóa cùng các vòng của nó, <b>cho mọi công nhân làm cùng công đoạn</b>. Các chi tiết sau được đánh số lại (xóa CT2 thì “Cắt chỉ” trở thành chi tiết thứ 2), tên và vòng đã loại ✕ vẫn giữ nguyên.</li>
+              <li>Thời gian của các vòng bị xóa cũng bị trừ khỏi đồng hồ. Vòng đang chạy không bị ảnh hưởng.</li>
+              <li>Còn một chi tiết thì các nút chi tiết biến mất và công đoạn tính như bình thường. Không xóa được chi tiết cuối cùng.</li>
+              <li>Công nhân thêm sau đó trên cùng công đoạn nhận đúng số chi tiết hiện tại, không bị tự điền lại theo tên công đoạn.</li></ul></li>
             <li>Công nhân chỉ được tính vào năng lực chuyền khi <b>mọi chi tiết đã được bấm</b>. Trước đó thẻ ghi <span class="ui">Còn thiếu: …</span>. Nếu lưu lúc đó, công nhân được giữ lại để bấm tiếp (xem mục 06.2).</li>
             <li>Phải chờ chi tiết giữa chừng: bấm tạm dừng, đi bấm giờ người khác, quay lại bấm <span class="ui">Tiếp tục</span>. Thời gian chờ không bị tính.</li>
           </ul>
           <div class="note"><b>Một chi tiết</b><span>Phần lớn công đoạn chỉ có một chi tiết: để <span class="ui">Số chi tiết / sản phẩm</span> = 1 và bấm như bình thường.</span></div>
         </div>
-        <figure><img src="img/33-parts.png" alt="Ba chi tiết trên thẻ bấm giờ" width="366" height="628" loading="lazy"><figcaption>3 chi tiết: CT1 + CT2 + Cắt chỉ = 32.5 giây/SP</figcaption></figure>
+        <figure><img src="img/33-parts.png" alt="Ba chi tiết trên thẻ bấm giờ" width="366" height="649" loading="lazy"><figcaption>3 chi tiết: CT1 + CT2 + Cắt chỉ = 32.5 giây/SP</figcaption></figure>
       </div>
 
       <div class="step">
@@ -765,6 +771,8 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16
           <p>Mở nghiên cứu trong <span class="ui">Lịch sử</span> → <span class="ui">Sửa / Tiếp tục nghiên cứu</span>. Lưu lại sẽ cập nhật cùng nghiên cứu đó.</p></details>
         <details><summary>Màn hình “Công nhân giỏi nhất” không có kết quả?</summary>
           <p>Kiểm tra: đã gõ đúng mã hàng chưa (thử gõ ít ký tự hơn), đã bấm <span class="ui">Đồng bộ ngay</span> để lấy nghiên cứu của IE khác chưa, và <span class="ui">Số sản phẩm bấm tối thiểu</span> có đang cao hơn số người đã bấm không (thử đặt 1).</p></details>
+        <details><summary>Đặt thừa số chi tiết hoặc chi tiết bị ghi nhầm?</summary>
+          <p>Chọn chi tiết cần bỏ rồi bấm <span class="key">🗑</span> trên thẻ (xem mục 04.D). Các vòng của chi tiết đó cũng bị xóa. Nếu chỉ <b>ghi nhầm vòng</b> vào chi tiết khác thì không cần xóa: <span class="ui">Hoàn tác vòng cuối</span> rồi chọn đúng chi tiết.</p></details>
         <details><summary>Ứng dụng báo hiệu suất dưới 40% hoặc trên 130%?</summary>
           <p>Gần như luôn là bấm nhầm, không phải công nhân thật sự như vậy. Dưới 40%: quên <span class="ui">Số cái mỗi vòng</span> khi may dây chuyền (bấm nút <span class="ui">Đặt … cái mỗi vòng</span>), hoặc quên bấm Vòng giữa chừng. Trên 130%: sai <span class="ui">Số chi tiết / sản phẩm</span> hoặc SAM.</p></details>
         <details><summary>Ứng dụng dừng đồng hồ khi đủ số sản phẩm nhưng vòng cuối là làm lại?</summary>
