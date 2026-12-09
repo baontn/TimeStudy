@@ -1,0 +1,24 @@
+# Copy to gateway.ini and edit.
+[server]
+host = 0.0.0.0
+port = 8443
+# Certificate the PHONES trust (see README, step 4). Leave empty only for a local test without HTTPS.
+cert = cert.pem
+key = key.pem
+# Long random string, e.g.  python3 -c "import secrets;print(secrets.token_urlsafe(24))"
+token = CHANGE-ME
+# Address of the app. Only this site may call the gateway from a browser.
+allow_origin = https://baontn.github.io
+max_body_kb = 64
+per_minute = 6
+concurrent = 2
+
+[model]
+# llama-server's OpenAI-compatible endpoint (Ollama: http://127.0.0.1:11434/v1/chat/completions)
+url = http://127.0.0.1:8080/v1/chat/completions
+name = qwen
+temperature = 0.2
+max_tokens = 700
+# Qwen4 supports "xhigh | high | low | off". Low is plenty for a short summary and much faster.
+reasoning_effort = low
+timeout = 110
