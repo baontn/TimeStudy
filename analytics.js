@@ -59,6 +59,57 @@
     return { ops: bn, machines, who };
   }
 
+  // ---- best operator per operation: pools every study of a worker on the same style + operation
+  // sequence of an operation key: a combined operation (33+34) comes right after the single operations it contains
+  const opSeq = t => { const o = String(t).split('+').map(Number).filter(isFinite); return o.length ? [Math.max(...o), o.length, Math.min(...o)] : [1e9, 0, 0]; };
+  function bestOperators(list, f) {
+    f = f || {};
+    const q = String(f.style || '').trim().toUpperCase(), minPcs = f.minPcs == null ? 3 : f.minPcs, oddMax = f.oddMax || 1.3, rel = f.reliable == null ? 5 : f.reliable;
+    const groups = new Map();
+    list.forEach(s => {
+      if (q && !String(s.style || '').toUpperCase().includes(q)) return;
+      ((s.result || {}).workers || []).forEach(w => {
+        if (!(num(w.sec) > 0) || !(num(w.min) > 0)) return;
+        if (f.op && String(w.opText) !== String(f.op)) return;
+        const key = String(s.style).toUpperCase() + '|' + w.opText;
+        let g = groups.get(key); if (!g) groups.set(key, g = { style: s.style, opText: String(w.opText), entries: [] });
+        g.entries.push({ s, w });
+      });
+    });
+    const out = [];
+    groups.forEach(g => {
+      // every study must have counted the same number of parts, otherwise the seconds per garment cannot be compared
+      const cnt = {}; g.entries.forEach(e => { const p = Math.max(1, Number(e.w.parts) || 1); cnt[p] = (cnt[p] || 0) + 1; });
+      const parts = Number(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a - b)[0]);
+      let skippedParts = 0, skippedOdd = 0;
+      const ok = g.entries.filter(e => {
+        if (Math.max(1, Number(e.w.parts) || 1) !== parts) { skippedParts++; return false; }
+        if (num(e.w.eff) > oddMax) { skippedOdd++; return false; }                // almost always a typing mistake: must not crown a winner
+        return true;
+      });
+      const people = new Map();
+      ok.forEach(e => { const k = String(e.w.emp || e.w.name); let p = people.get(k); if (!p) people.set(k, p = { key: k, emp: e.w.emp, name: e.w.name || e.w.emp, list: [] }); p.list.push(e); });
+      const latest = ok.slice().sort((a, b) => when(b.s) - when(a.s))[0];
+      const rows = [...people.values()].map(p => {
+        const pc = e => Math.max(1, num(e.w.pcs) || num(e.w.n) || 1), tot = p.list.reduce((a, e) => a + pc(e), 0);
+        const wavg = fn => p.list.reduce((a, e) => a + fn(e) * pc(e), 0) / tot;
+        const sec = wavg(e => num(e.w.sec)), allow = wavg(e => (e.w.allow == null ? 0.13 : num(e.w.allow)));
+        const last = p.list.slice().sort((a, b) => when(b.s) - when(a.s))[0];
+        return { key: p.key, emp: p.emp, name: p.name, pcs: tot, studies: new Set(p.list.map(e => e.s.id)).size, lines: [...new Set(p.list.map(e => e.s.line))],
+          sec, eff: wavg(e => num(e.w.eff)), capacity: sec > 0 ? 60 / (sec / 60 * (1 + allow)) : 0, cv: wavg(e => num(e.w.cv)), last: when(last.s), lastId: last.s.id };
+      });
+      // enough data first (fastest first); people with few garments timed come after and can never be 'the best'
+      const shown = rows.filter(r => r.pcs >= minPcs).sort((a, b) => (b.pcs >= rel) - (a.pcs >= rel) || a.sec - b.sec);
+      if (!shown.length && !rows.length) return;
+      const best = shown.length ? shown[0].sec : 0;
+      shown.forEach((r, i) => { r.rank = i + 1; r.few = r.pcs < rel; r.slower = best ? r.sec / best - 1 : 0; });
+      const snap = ((latest || g.entries[0]).s.opsSnap) || [], ops = String(g.opText).split('+').map(Number);
+      const mach = [...new Set(ops.map(o => (snap.find(x => x.no === o) || {}).machine).filter(Boolean))];
+      out.push({ style: g.style, opText: g.opText, parts, sam: num(((latest || g.entries[0]).w || {}).sam), machine: mach.join(', '), workers: shown, hidden: rows.length - shown.length, skippedParts, skippedOdd });
+    });
+    return out.filter(g => g.workers.length || g.hidden).sort((a, b) => String(a.style).localeCompare(String(b.style)) || (() => { const x = opSeq(a.opText), y = opSeq(b.opText); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; })());
+  }
+
   // ---- filtering and grouping
   function filterStudies(list, f) {
     f = f || {};
@@ -150,7 +201,7 @@
     return t;
   }
 
-  const API = { customerOf, customerStats, quality, rag, potential, bottleneck, filterStudies, latestPerLine, trend, weekly, improvements, machineStats, remarkStats, officerStats, kpis, periodFrom, summaryText, when, at, mean };
+  const API = { bestOperators, opSeq, customerOf, customerStats, quality, rag, potential, bottleneck, filterStudies, latestPerLine, trend, weekly, improvements, machineStats, remarkStats, officerStats, kpis, periodFrom, summaryText, when, at, mean };
   root.AN = API;
   if (typeof module !== 'undefined') module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
