@@ -155,8 +155,9 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16
       <li><a href="#luu-gui"><span>06</span>Lưu, gửi và xuất Excel</a></li>
       <li><a href="#nghien-cuu-lai"><span>07</span>Nghiên cứu lại sau cải tiến</a></li>
       <li><a href="#giam-sat"><span>08</span>Bảng theo dõi của giám sát</a></li>
-      <li><a href="#cong-thuc"><span>09</span>Cách tính</a></li>
-      <li><a href="#hoi-dap"><span>10</span>Hỏi đáp</a></li>
+      <li><a href="#cong-nhan-gioi"><span>09</span>Công nhân giỏi nhất</a></li>
+      <li><a href="#cong-thuc"><span>10</span>Cách tính</a></li>
+      <li><a href="#hoi-dap"><span>11</span>Hỏi đáp</a></li>
     </ol>
   </nav>
 
@@ -670,8 +671,60 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16
     </section>
 
     <!-- 09 -->
+    <section class="ch" id="cong-nhan-gioi">
+      <div class="ch-head"><span class="ch-no">09</span><h2>Công nhân giỏi nhất theo công đoạn</h2>
+        <p>Dùng khi cần chọn người giỏi nhất cho một công đoạn của một mã hàng, ví dụ khi xếp người vào chuyền mới hoặc tìm người kèm cặp. Mở từ nút <span class="ui">🏅 Công nhân giỏi nhất theo công đoạn</span> trên màn hình chính. Ai cũng dùng được, và dữ liệu gồm nghiên cứu của <b>mọi IE</b>.</p></div>
+
+      <div class="step">
+        <div class="txt">
+          <h3><span class="n">1</span>Tìm theo mã hàng</h3>
+          <ol>
+            <li>Gõ <b>mã hàng</b> vào ô tìm kiếm. Gõ một phần cũng được, ví dụ <span class="key">POLO</span> tìm mọi mã hàng có chữ POLO. Hoặc bấm một mã hàng trong <span class="ui">Mã hàng gần đây</span>.</li>
+            <li>Chọn <span class="ui">Công đoạn</span> để chỉ xem một công đoạn, hoặc để <span class="ui">Tất cả công đoạn</span>.</li>
+            <li><span class="ui">Số sản phẩm bấm tối thiểu</span> (mặc định 3): ẩn những người bấm quá ít.</li>
+          </ol>
+          <p>Mỗi công đoạn là một khung, xếp theo thứ tự công đoạn. Công đoạn ghép (ví dụ 33+34) nằm ngay sau các công đoạn của nó.</p>
+          <div class="note"><b>Cần đồng bộ</b><span>Nghiên cứu của IE khác chỉ có trên điện thoại sau khi bấm <span class="ui">Đồng bộ ngay</span> (màn hình chính). Màn hình này cũng tự tải khi mở.</span></div>
+        </div>
+        <div class="pair">
+          <figure><img src="img/42-best-home.png" alt="Nút Công nhân giỏi nhất trên màn hình chính" width="390" height="420" loading="lazy"><figcaption>Nút trên màn hình chính</figcaption></figure>
+          <figure><img src="img/43-best-search.png" alt="Ô tìm kiếm mã hàng, công đoạn và số sản phẩm tối thiểu" width="366" height="299" loading="lazy"><figcaption>Tìm theo mã hàng</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="txt">
+          <h3><span class="n">2</span>Đọc bảng xếp hạng</h3>
+          <ul>
+            <li><b>Giây/SP</b>: thời gian trung bình làm một sản phẩm ở công đoạn đó. <b>Càng thấp càng tốt.</b> Dòng nhỏ bên dưới là chênh lệch so với người đứng đầu (ví dụ <span class="key">+12%</span> là chậm hơn 12%).</li>
+            <li><b>HS</b> (hiệu suất) và <b>cái/giờ</b> tính từ cùng thời gian đó.</li>
+            <li>Dòng phụ ghi mã công nhân, chuyền đã làm, số sản phẩm đã bấm và số nghiên cứu.</li>
+            <li>Một người được bấm giờ nhiều lần (nhiều nghiên cứu, nhiều chuyền) được <b>gộp lại</b>, tính theo số sản phẩm đã bấm. Người nào bấm nhiều hơn thì nặng ký hơn.</li>
+            <li>Bấm vào một dòng để mở nghiên cứu gần nhất của người đó. Bấm mũi tên quay lại thì kết quả tìm kiếm vẫn còn.</li>
+            <li>Mỗi khung hiện 5 người đầu; còn lại ở mục <span class="ui">Xem thêm</span>.</li>
+          </ul>
+        </div>
+        <figure><img src="img/44-best-result.png" alt="Bảng xếp hạng công nhân cho công đoạn 34" width="366" height="471" loading="lazy"><figcaption>Công đoạn 34: Dung là người tốt nhất</figcaption></figure>
+      </div>
+
+      <div class="step">
+        <div class="txt">
+          <h3><span class="n">3</span>Vì sao có người nhanh hơn nhưng không được gọi là “Tốt nhất”?</h3>
+          <ul>
+            <li>Người bấm <b>dưới 5 sản phẩm</b> có nhãn <span class="ui">ít dữ liệu</span>, được xếp <b>sau</b> những người đủ dữ liệu và <b>không bao giờ</b> được gọi là Tốt nhất. Ba sản phẩm trong một lần bấm chưa đủ để kết luận. Con số vẫn hiện (ví dụ <span class="key">−1%</span> là nhanh hơn 1%) để bạn biết nên bấm thêm.</li>
+            <li>Kết quả có <b>hiệu suất trên 130%</b> bị bỏ qua, vì gần như luôn là bấm nhầm (thiếu số chi tiết, nhầm số cái mỗi vòng). Khung ghi rõ đã bỏ qua mấy kết quả.</li>
+            <li>Kết quả có <b>số chi tiết / sản phẩm khác</b> với đa số cũng bị bỏ qua, vì thời gian không so sánh được.</li>
+            <li>Khi chưa ai đủ 5 sản phẩm, khung vẫn xếp theo thời gian nhưng không có ai được gọi là Tốt nhất.</li>
+          </ul>
+          <div class="note warn"><b>Gợi ý, không phải kết luận</b><span>Xếp hạng chỉ so sánh cùng mã hàng và cùng công đoạn. Hãy xem thêm số nghiên cứu và độ ổn định trước khi quyết định điều chuyển, và bấm thêm nếu người đó chỉ có một nghiên cứu.</span></div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 10 -->
     <section class="ch" id="cong-thuc">
-      <div class="ch-head"><span class="ch-no">09</span><h2>Cách tính</h2>
+      <div class="ch-head"><span class="ch-no">10</span><h2>Cách tính</h2>
         <p>Các công thức ứng dụng dùng, để IE kiểm tra lại bằng tay khi cần.</p></div>
       <div class="tbl"><table>
         <tr><th>Chỉ số</th><th>Công thức</th><th>Ghi chú</th></tr>
@@ -690,9 +743,9 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16
       </table></div>
     </section>
 
-    <!-- 10 -->
+    <!-- 11 -->
     <section class="ch" id="hoi-dap">
-      <div class="ch-head"><span class="ch-no">10</span><h2>Hỏi đáp</h2></div>
+      <div class="ch-head"><span class="ch-no">11</span><h2>Hỏi đáp</h2></div>
       <div class="faq">
         <details><summary>Ứng dụng có bản mới nhưng điện thoại vẫn hiện bản cũ?</summary>
           <p>Khi có mạng, chỉ cần tải lại trang. Nếu vẫn thấy bản cũ, đóng hẳn ứng dụng (vuốt tắt) rồi mở lại một lần.</p></details>
@@ -710,6 +763,8 @@ footer { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16
           <p>Ứng dụng hiện bảng <span class="ui">Vòng chưa xong</span>. Thời gian của vòng chưa xong chưa được tính vì chưa biết số cái. Chọn <span class="ui">Quay lại bấm giờ</span> để bấm Vòng trước, hoặc <span class="ui">Lưu, giữ vòng chưa xong</span>: nghiên cứu được lưu với các vòng đã xong, còn vòng chưa xong được giữ trên điện thoại. Mở nghiên cứu → <span class="ui">Sửa / Tiếp tục nghiên cứu</span>: những công nhân đó hiện lại ở trạng thái <span class="ui">đang chờ</span> với đúng thời gian, bấm <span class="ui">Tiếp tục</span> rồi <span class="ui">Vòng</span> như bình thường.</p></details>
         <details><summary>Cần sửa nghiên cứu đã lưu?</summary>
           <p>Mở nghiên cứu trong <span class="ui">Lịch sử</span> → <span class="ui">Sửa / Tiếp tục nghiên cứu</span>. Lưu lại sẽ cập nhật cùng nghiên cứu đó.</p></details>
+        <details><summary>Màn hình “Công nhân giỏi nhất” không có kết quả?</summary>
+          <p>Kiểm tra: đã gõ đúng mã hàng chưa (thử gõ ít ký tự hơn), đã bấm <span class="ui">Đồng bộ ngay</span> để lấy nghiên cứu của IE khác chưa, và <span class="ui">Số sản phẩm bấm tối thiểu</span> có đang cao hơn số người đã bấm không (thử đặt 1).</p></details>
         <details><summary>Ứng dụng báo hiệu suất dưới 40% hoặc trên 130%?</summary>
           <p>Gần như luôn là bấm nhầm, không phải công nhân thật sự như vậy. Dưới 40%: quên <span class="ui">Số cái mỗi vòng</span> khi may dây chuyền (bấm nút <span class="ui">Đặt … cái mỗi vòng</span>), hoặc quên bấm Vòng giữa chừng. Trên 130%: sai <span class="ui">Số chi tiết / sản phẩm</span> hoặc SAM.</p></details>
         <details><summary>Ứng dụng dừng đồng hồ khi đủ số sản phẩm nhưng vòng cuối là làm lại?</summary>
