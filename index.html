@@ -290,7 +290,12 @@ const T = {
 // =====================================================================
 // STATE
 // =====================================================================
-const APP_VER = '4.3';
+const APP_VER = '4.4';                         // bump together with VERSION in sw.js on every release
+let BUILD = '';                                // cache number of the copy this phone really runs (ts-v49 -> 49), read from the service worker's cache
+function showVer() { const el = document.getElementById('author'); if (el) el.textContent = 'By Max Bao · v' + APP_VER + (BUILD ? ' · build ' + BUILD : ''); }
+showVer();
+async function readBuild() { try { const k = (await caches.keys()).filter(x => /^ts-v\d+$/.test(x)).map(x => Number(x.slice(4))).sort((a, b) => b - a)[0]; if (k) { BUILD = String(k); showVer(); } } catch (e) {} }
+readBuild(); try { navigator.serviceWorker.ready.then(readBuild); } catch (e) {}      // first visit: the cache only exists once the worker is installed
 let S = { lang:'en', pu:'', line:'G08', style:'PUM25-00054-1301H4', target:'', ie:'', type:'new', baseId:'', manpower:'', note:'', rows:[], extra:[], editId:null, me:null, pin:'', since:0, cycles:3, supMode:false,
           sup:{ eff:55, bal:70, period:'30', pu:'', line:'', ie:'', type:'', style:'' } };
 let H = [];                                        // my saved studies
@@ -807,7 +812,7 @@ function saveStudy(keepUnfinished) {
                 note:S.note || '', manpower:S.manpower || '', cyclesGoal:cyclesGoal(), raw,
                 opsSnap:[...new Set(live.workers.flatMap(w => w.ops))].sort((a, b) => a - b).map(no => ({ no, sam:opMap[no] ? opMap[no].sam : 0, machine:opMap[no] ? opMap[no].machine : '',
                   ...(S.samOv && S.samOv[no] != null && opMap[no] ? { samOrig: opMap[no].orig } : {}) })),
-                meta:{ app:APP_VER, defaultAllowance:DEFAULT_ALLOWANCE }, sent:false, result:JSON.parse(JSON.stringify(live)), pending };
+                meta:{ app:APP_VER, build:BUILD, defaultAllowance:DEFAULT_ALLOWANCE }, sent:false, result:JSON.parse(JSON.stringify(live)), pending };
   rec.quality = AN.quality(rec);
   const ex = S.editId && H.find(h => h.id === S.editId);
   let id;
