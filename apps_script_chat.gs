@@ -20,34 +20,76 @@
  *    (replace jsonOut(...) with whatever helper your Code.gs uses to return JSON).
  * 4. Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.
  *
- * NOTE: The target bot must have its "API" publish channel enabled in Crystal Brain,
- * and https://crystalbrain.crystalgroup.com.hk must be reachable from Google Apps Script.
+ * NOTE: Uses Coze OpenAPI v3 single-request SSE streaming (stream: true) so no separate
+ * /v3/chat/retrieve polling call is needed.
  */
 
 var CB_DEFAULT_BASE_URL = 'https://crystalbrain.crystalgroup.com.hk';
 var CB_DEFAULT_BOT_ID = '7649747067320926208';
 var CHAT_DAILY_LIMIT_PER_USER = 50;
-var CB_POLL_MAX_ATTEMPTS = 30;
-var CB_POLL_INTERVAL_MS = 1500;
 
-function cbFetchJson_(url, pat, method, payloadObj) {
-  var opts = {
-    method: method || 'get',
-    headers: {
-      'Authorization': 'Bearer ' + pat
-    },
-    muteHttpExceptions: true
-  };
-  if (payloadObj !== undefined && payloadObj !== null) {
-    opts.contentType = 'application/json';
-    opts.payload = JSON.stringify(payloadObj);
+function cbParseSse_(rawText) {
+  var lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  var curEvent = '';
+  var curDataLines = [];
+  var completedAnswers = [];
+  var deltaParts = [];
+  var streamError = '';
+
+  function flushEvent_() {
+    if (!curDataLines.length) {
+      curEvent = '';
+      return;
+    }
+    var dataStr = curDataLines.join('\n').trim();
+    var ev = curEvent.trim();
+    curEvent = '';
+    curDataLines = [];
+
+    if (!dataStr || dataStr === '[DONE]' || dataStr === '"[DONE]"') return;
+    var obj = null;
+    try { obj = JSON.parse(dataStr); } catch (e) { return; }
+    if (!obj || typeof obj !== 'object') return;
+
+    if (ev === 'error') {
+      streamError = obj.msg || obj.message || ('Error code ' + obj.code);
+      return;
+    }
+    if (ev === 'conversation.chat.failed') {
+      streamError = (obj.last_error && obj.last_error.msg) || obj.msg || 'Crystal Brain failed to generate a reply.';
+      return;
+    }
+    if (ev === 'conversation.message.completed') {
+      if (obj.role === 'assistant' && obj.type === 'answer' && obj.content) {
+        completedAnswers.push(String(obj.content));
+      }
+      return;
+    }
+    if (ev === 'conversation.message.delta') {
+      if (obj.role === 'assistant' && obj.type === 'answer' && obj.content) {
+        deltaParts.push(String(obj.content));
+      }
+      return;
+    }
   }
-  var res = UrlFetchApp.fetch(url, opts);
-  var httpCode = res.getResponseCode();
-  var text = res.getContentText() || '{}';
-  var json = {};
-  try { json = JSON.parse(text); } catch (e) {}
-  return { httpCode: httpCode, json: json, rawText: text };
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (line === '') {
+      flushEvent_();
+    } else if (line.indexOf('event:') === 0) {
+      curEvent = line.slice(6).trim();
+    } else if (line.indexOf('data:') === 0) {
+      curDataLines.push(line.slice(5).trim());
+    }
+  }
+  flushEvent_();
+
+  var reply = completedAnswers.length
+    ? completedAnswers.join('\n\n').trim()
+    : deltaParts.join('').trim();
+
+  return { reply: reply, error: streamError };
 }
 
 function handleChat_(body, user) {
@@ -113,88 +155,63 @@ function handleChat_(body, user) {
     });
   }
 
-  // Step 1: Start non-streaming chat via Coze OpenAPI v3
-  var startRes;
+  // Call Coze OpenAPI v3 with stream: true so the full SSE answer returns in a single HTTP response
+  var res;
   try {
-    startRes = cbFetchJson_(baseUrl + '/v3/chat', pat, 'post', {
-      bot_id: botId,
-      user_id: String(who).slice(0, 128),
-      stream: false,
-      auto_save_history: true,
-      additional_messages: additionalMessages
+    res = UrlFetchApp.fetch(baseUrl + '/v3/chat', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        'Authorization': 'Bearer ' + pat,
+        'Accept': 'text/event-stream'
+      },
+      payload: JSON.stringify({
+        bot_id: botId,
+        user_id: String(who).slice(0, 128),
+        stream: true,
+        auto_save_history: true,
+        additional_messages: additionalMessages
+      }),
+      muteHttpExceptions: true
     });
   } catch (err) {
     return { ok: false, error: 'Could not reach Crystal Brain server: ' + err.message };
   }
 
-  if (startRes.httpCode === 401) {
+  var httpCode = res.getResponseCode();
+  var rawText = res.getContentText() || '';
+
+  if (httpCode === 401) {
     return { ok: false, error: 'Crystal Brain authentication failed (HTTP 401). Check CRYSTAL_BRAIN_PAT in Script Properties.' };
   }
-  if (startRes.httpCode === 429) {
+  if (httpCode === 429) {
     return { ok: false, error: '429 Crystal Brain rate limit reached. Please wait a few seconds and retry.' };
   }
-  if (startRes.httpCode < 200 || startRes.httpCode >= 300) {
-    var httpErr = (startRes.json && startRes.json.msg) ? startRes.json.msg : ('Crystal Brain HTTP ' + startRes.httpCode);
+  if (httpCode < 200 || httpCode >= 300) {
+    var errJson = {};
+    try { errJson = JSON.parse(rawText); } catch (e) {}
+    var httpErr = errJson.msg || ('Crystal Brain HTTP ' + httpCode);
     return { ok: false, error: httpErr };
   }
-  if (startRes.json.code !== 0 || !startRes.json.data) {
-    var apiErr = (startRes.json && startRes.json.msg)
-      ? (startRes.json.msg + ' (code ' + startRes.json.code + ')')
-      : 'Crystal Brain rejected the chat request.';
-    return { ok: false, error: apiErr };
-  }
 
-  var chatId = startRes.json.data.id;
-  var convId = startRes.json.data.conversation_id;
-  var status = startRes.json.data.status;
-  var lastError = startRes.json.data.last_error;
-
-  // Step 2: Poll until the chat completes
-  var attempts = 0;
-  while ((status === 'created' || status === 'in_progress') && attempts < CB_POLL_MAX_ATTEMPTS) {
-    Utilities.sleep(CB_POLL_INTERVAL_MS);
-    attempts++;
-    var pollUrl = baseUrl + '/v3/chat/retrieve?conversation_id=' + encodeURIComponent(convId)
-      + '&chat_id=' + encodeURIComponent(chatId);
-    var pollRes = cbFetchJson_(pollUrl, pat, 'get');
-    if (pollRes.httpCode >= 200 && pollRes.httpCode < 300 && pollRes.json.code === 0 && pollRes.json.data) {
-      status = pollRes.json.data.status;
-      lastError = pollRes.json.data.last_error;
-    } else {
-      var pollErr = (pollRes.json && pollRes.json.msg) ? pollRes.json.msg : ('Retrieve HTTP ' + pollRes.httpCode);
-      return { ok: false, error: 'Crystal Brain status check failed: ' + pollErr };
+  // If the server returned a plain JSON object instead of SSE (e.g. Coze error payload)
+  var trimmed = rawText.trim();
+  if (trimmed.charAt(0) === '{') {
+    var jsonResp = {};
+    try { jsonResp = JSON.parse(trimmed); } catch (e) {}
+    if (jsonResp.code && jsonResp.code !== 0) {
+      return { ok: false, error: (jsonResp.msg || 'Crystal Brain error') + ' (code ' + jsonResp.code + ')' };
     }
   }
 
-  if (status === 'failed') {
-    var failMsg = (lastError && lastError.msg) ? lastError.msg : 'Crystal Brain failed to generate a reply.';
-    return { ok: false, error: failMsg };
+  var parsed = cbParseSse_(rawText);
+  if (parsed.error && !parsed.reply) {
+    return { ok: false, error: parsed.error };
   }
-  if (status !== 'completed') {
-    return { ok: false, error: 'Crystal Brain timed out or ended with status: ' + status };
-  }
-
-  // Step 3: Fetch generated answer messages
-  var listUrl = baseUrl + '/v3/chat/message/list?conversation_id=' + encodeURIComponent(convId)
-    + '&chat_id=' + encodeURIComponent(chatId);
-  var listRes = cbFetchJson_(listUrl, pat, 'get');
-  if (listRes.httpCode < 200 || listRes.httpCode >= 300 || listRes.json.code !== 0 || !Array.isArray(listRes.json.data)) {
-    var listErr = (listRes.json && listRes.json.msg) ? listRes.json.msg : ('Message list HTTP ' + listRes.httpCode);
-    return { ok: false, error: 'Failed to retrieve Crystal Brain reply: ' + listErr };
-  }
-
-  var answers = [];
-  for (var k = 0; k < listRes.json.data.length; k++) {
-    var item = listRes.json.data[k];
-    if (item && item.role === 'assistant' && item.type === 'answer' && item.content) {
-      answers.push(String(item.content));
-    }
-  }
-  var reply = answers.join('\n\n').trim();
-  if (!reply) {
-    return { ok: false, error: 'Empty response from Crystal Brain.' };
+  if (!parsed.reply) {
+    return { ok: false, error: 'Empty response from Crystal Brain. Raw snippet: ' + trimmed.slice(0, 200) };
   }
 
   cache.put(dayKey, String(used + 1), 21600); // 6h TTL (max for CacheService)
-  return { ok: true, reply: reply, model: 'crystal-brain-2.0', botId: botId };
+  return { ok: true, reply: parsed.reply, model: 'crystal-brain-2.0', botId: botId };
 }
