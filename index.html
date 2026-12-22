@@ -126,6 +126,15 @@ h3{margin:4px 0 8px;font-size:14px}
 .ai-form button{width:auto;margin:0;padding:8px 14px;flex:none}
 .ai-set{padding:14px;overflow-y:auto;flex:1}
 .ai-set label{display:block;font-size:13px;font-weight:600;margin-top:8px}
+main.full{max-width:100%;padding:8px 12px 16px}
+.pbi-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:8px}
+.pbi-bar .pbi-acts{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.pbi-bar a.pbi-ext{display:inline-flex;align-items:center;padding:4px 12px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--accent);text-decoration:none;font-weight:600}
+.pbi-bar a.pbi-ext:hover{border-color:var(--accent)}
+.pbi-wrap{position:relative;width:100%;height:calc(100vh - 132px);min-height:520px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.pbi-wrap iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.pbi-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--panel);font-size:14px;pointer-events:none;transition:opacity .25s}
+.pbi-load.hide{opacity:0}
 </style></head>
 <body>
 <header><button id="back" onclick="goBack()">&larr;</button><img id="logo" src="logo.png" alt="" onerror="this.remove()"><b id="title"></b>
@@ -140,6 +149,7 @@ h3{margin:4px 0 8px;font-size:14px}
 <script src="chat.js"></script>
 <script>
 const API_URL ='https://script.google.com/macros/s/AKfycbyafQWajBhJ2RBrktypUh5YJgBAUHZdBed70SUbwjxUiNrJS42sC-j3nSNftyF7XcLV/exec';   // paste the Apps Script web app address here (ends with /exec)
+const POWER_BI_URL = 'https://app.powerbi.com/view?r=eyJrIjoiMWE2OWM3YjctM2VkNC00NDg5LWI0ZjgtNjc1ZDIyMjdiYzQ0IiwidCI6IjE5ZmI1ZDI3LWI2MjktNDA1Ni04N2QwLThhOGEzOWE4Mjc2MiIsImMiOjEwfQ%3D%3D';
 // =====================================================================
 // DATA LAYER  (sample data until a data file is loaded; the UI only uses DB.*)
 // =====================================================================
@@ -236,7 +246,8 @@ const T = {
   cPU:'PU',cLine:'Line',cStyle:'Style',cDate:'Date',cUpd:'Modified',cIE:'IE officer',cEff:'Eff.',cCap:'Capacity / target',cBal:'Balance',cBn:'Bottleneck',cPot:'+Gain',cQual:'Quality',cRev:'Review',cStudies:'Studies',cOk:'Quality OK',cCyc:'Avg cycles',cLast:'Last study',cBefore:'Before',cAfter:'After',cDEff:'Δ eff.',cDCap:'Δ capacity',
   r_eff:'Efficiency {v} is below the standard {s}',r_cap:'Capacity is {v} of the target',r_bal:'Balance rate {v} is below {s}',potNote:'+{v} possible by balancing',
   review:'Supervisor review',rv_approved:'Approved',rv_recheck:'Needs recheck',rv_clear:'Clear',rvComment:'Comment for the IE officer',rvSaved:'Review saved.',
-  expSummary:'Export summary (Excel)',copySummary:'Copy summary text',copied:'Summary copied.',readOnly:'Study done by another IE officer (read only).',by:'by',allSent:'Nothing new to send.'},
+  expSummary:'Export summary (Excel)',copySummary:'Copy summary text',copied:'Summary copied.',readOnly:'Study done by another IE officer (read only).',by:'by',allSent:'Nothing new to send.',
+  pbiBtn:'📊 Power BI Dashboard',pbiTitle:'Power BI Dashboard',pbiOpen:'Open in Power BI ↗',pbiFull:'Fullscreen',pbiReload:'Reload',pbiLoading:'Loading Power BI report…',pbiOffline:'You are offline. Connect to the internet to view the live Power BI dashboard.',pbiRetry:'Try again'},
  vi:{title:'Nghiên cứu thời gian',lap:'Vòng',resume:'Tiếp tục',reset:'Xóa vòng đang chạy',lapTime:'Thời gian vòng',total:'Tổng',pcsLap:'Số cái mỗi vòng (may dây chuyền)',partsLbl:'Số chi tiết / sản phẩm',partsFromName:'theo tên công đoạn ({x})',lapFast:'Quá ngắn (dưới 1,5 giây): đã bỏ qua',oddLow:'Hiệu suất {e}%: mỗi vòng dài gấp khoảng {k} lần chuẩn. Có phải may dây chuyền? Nhiều cái mỗi vòng?',oddFix:'Đặt {k} cái mỗi vòng',oddFixed:'Đã đặt {k} cái mỗi vòng.',oddHigh:'Hiệu suất {e}% cao bất thường: kiểm tra Số chi tiết / sản phẩm hoặc SAM.',outlier:'Vòng {k}: {s} giây, gấp {x} lần các vòng khác. Làm lại hoặc chờ hàng?',outDrop:'✕ Loại vòng này',qi_implaus:'{n} công nhân có hiệu suất bất thường (dưới 40% hoặc trên 130%): kiểm tra số cái mỗi vòng, số chi tiết, SAM{who}',vdOk:'Đạt mục tiêu',vdNear:'Gần đạt mục tiêu',vdBad:'Chưa đạt mục tiêu',vdNone:'Kết quả nghiên cứu',vdPartial:'(tạm tính: còn công đoạn chưa bấm giờ)',vdCap:'Năng lực chuyền {c} / {t} cái/giờ ({p}%)',vdCapNoT:'Năng lực chuyền {c} cái/giờ',vdBn:'Nút cổ chai: CĐ {o}{who}',vdFix:'Cách xử lý: {x}',vdGain:'→ khoảng {c} cái/giờ ({g})',giveTxt:'Giao CĐ {from} của {name} cho {to} (cùng máy) → {cap} cái/giờ (ước tính)',stGive:'Gợi ý: giao CĐ {o} cho {to}.',prog:'Tiến độ',progTodo:'chưa bấm',scrollHint:'← vuốt biểu đồ →',recentStyles:'Mã hàng gần đây',bestBtn:'🏅 Công nhân giỏi nhất theo công đoạn',bestTitle:'Công nhân giỏi nhất',bestHelp:'Xếp theo giây/sản phẩm trên từng công đoạn, gộp mọi nghiên cứu đã lưu (của mọi IE). Dưới 5 sản phẩm = ít dữ liệu: xếp sau cùng, không được gọi là tốt nhất.',bestStyleLbl:'Mã hàng',bestStylePh:'Gõ mã hàng hoặc một phần, ví dụ POLO',bestOpLbl:'Công đoạn',bestAllOps:'Tất cả công đoạn',bestMinLbl:'Số sản phẩm bấm tối thiểu',bestEmpty:'Không có nghiên cứu đã lưu khớp. Nghiên cứu của IE khác được tính sau khi bấm Đồng bộ ngay.',bestNoStyle:'Gõ mã hàng ở trên, hoặc bấm một mã hàng gần đây.',bestSummary:'{o} công đoạn · {w} công nhân · {s} nghiên cứu',bestBest:'Tốt nhất',bestFew:'ít dữ liệu',bestWorker:'Công nhân',bestSecG:'giây/SP',bestEffH:'HS',bestCapH:'cái/giờ',bestMeta:'{n} sản phẩm · {s} nghiên cứu',bestMore:'Xem thêm {n} người',bestHidden:'Ẩn {n} công nhân: bấm ít hơn {m} sản phẩm',bestSkipParts:'Bỏ qua {n} kết quả: số chi tiết / sản phẩm khác nhau',bestSkipOdd:'Bỏ qua {n} kết quả: hiệu suất trên 130% (có thể bấm nhầm)',bestParts:'{n} chi tiết',cycS:'cái',spcCyc:'giây/cái',spUnit:'SP',partCol:'CT',partPre:'CT',partMissing:'Còn thiếu: {list} (chưa được tính)',partRename:'Đổi tên chi tiết',partRenameAsk:'Tên của {p} (ví dụ: Thân trước, Thân sau, Cắt chỉ):',partHasLaps:'Chi tiết {p} đã có vòng. Chọn chi tiết đó và bấm 🗑 để xóa cùng các vòng.',partDel:'Xóa chi tiết đang chọn',partDelAsk:'Xóa chi tiết {p}? {n} vòng đã bấm của chi tiết này cũng bị xóa. Chỉ ảnh hưởng {who}; công nhân khác làm công đoạn {op} vẫn giữ nguyên các chi tiết.',partDeleted:'Đã xóa chi tiết {p}.',unParts:'{n} công nhân còn chi tiết chưa bấm (chưa được tính): được giữ lại cùng nghiên cứu, bấm Sửa / Tiếp tục nghiên cứu để bấm tiếp.',goalPcs:'Số sản phẩm cần bấm',pcs:'cái',spc:'giây/cái',lapsTitle:'Các vòng',exclLap:'Loại',undoLap:'Hoàn tác vòng cuối',addWorker:'+ Thêm công nhân thủ công',mwName:'Tên công nhân',mwCode:'Mã (tùy chọn)',mwNeed:'Nhập tên công nhân.',mwDup:'Mã này đã có trong chuyền.',manual:'thêm tay',rmWorker:'Xóa công nhân này và các nghiên cứu đã nhập?',setup:'Thiết lập nghiên cứu',selPU:'Chọn PU',noPU:'Chưa có PU',selLine:'Chọn chuyền',selLineFirst:'Chọn PU và chuyền để xem danh sách công nhân.',workers:'Công nhân',searchWorker:'Tìm công nhân (tên hoặc mã)',chooseOps:'Chọn công đoạn công nhân này làm (31-116). Viền xanh = đã bấm giờ.',confirmOps:'Xác nhận công đoạn',changeOps:'Đổi công đoạn',dupOp:'Công đoạn khác của công nhân này',retime:'Bấm lại',fromPrev:'từ nghiên cứu trước',prevStudy:'Nghiên cứu trước để làm lại',pickPrev:'Chọn nghiên cứu trước',noPrev:'Chuyền này chưa có nghiên cứu trước.',clearRows:'Thao tác này xóa các công nhân đã nhập. Tiếp tục?',needBase:'Chọn nghiên cứu trước để làm lại.',prevTime:'Trước',sessions:'lần bấm',login:'Đăng nhập',loginHelp:'Nhập email và mã PIN do giám sát cấp.',email:'Email',pin:'Mã PIN',logout:'Đăng xuất',syncNow:'Đồng bộ ngay',waiting:'đang chờ gửi (bấm Đồng bộ ngay)',synced:'đã đồng bộ',syncOk:'Đã gửi tất cả.',emailMe:'Gửi báo cáo về email',emailSent:'Đã gửi báo cáo đến {email}.',emailFail:'Không gửi được báo cáo:',notConfigured:'Chưa cài địa chỉ máy chủ trong ứng dụng (API_URL).',refresh:'Làm mới nghiên cứu',updating:'Đang cập nhật...',offline:'Không có mạng. Nghiên cứu được giữ trên điện thoại và sẽ tự gửi sau.',loginFail:'Đăng nhập lỗi:',newStudy:'Nghiên cứu mới',history:'Lịch sử',save:'Lưu nghiên cứu',
   noHistory:'Chưa có nghiên cứu nào.',study:'Chi tiết nghiên cứu',delStudy:'Xóa nghiên cứu này',sure:'Xóa?',
   line:'Chuyền',style:'Mã hàng',ie:'Người làm',target:'Mục tiêu SL/giờ (tùy chọn)',
@@ -271,7 +282,8 @@ const T = {
   cPU:'PU',cLine:'Chuyền',cStyle:'Mã hàng',cDate:'Ngày',cUpd:'Cập nhật',cIE:'IE',cEff:'HS',cCap:'Năng lực / mục tiêu',cBal:'Cân bằng',cBn:'Nút cổ chai',cPot:'+Tăng',cQual:'Chất lượng',cRev:'Duyệt',cStudies:'Số NC',cOk:'Đạt chất lượng',cCyc:'Chu kỳ TB',cLast:'Lần cuối',cBefore:'Trước',cAfter:'Sau',cDEff:'Δ HS',cDCap:'Δ năng lực',
   r_eff:'Hiệu suất {v} thấp hơn chuẩn {s}',r_cap:'Năng lực đạt {v} so với mục tiêu',r_bal:'Tỷ lệ cân bằng {v} thấp hơn {s}',potNote:'có thể tăng {v} nếu cân bằng',
   review:'Duyệt của giám sát',rv_approved:'Đã duyệt',rv_recheck:'Cần kiểm tra lại',rv_clear:'Xóa',rvComment:'Nhận xét cho IE',rvSaved:'Đã lưu nhận xét.',
-  expSummary:'Xuất báo cáo tổng hợp (Excel)',copySummary:'Sao chép nội dung tóm tắt',copied:'Đã sao chép.',readOnly:'Nghiên cứu của IE khác (chỉ xem).',by:'bởi',allSent:'Không có gì mới để gửi.'}
+  expSummary:'Xuất báo cáo tổng hợp (Excel)',copySummary:'Sao chép nội dung tóm tắt',copied:'Đã sao chép.',readOnly:'Nghiên cứu của IE khác (chỉ xem).',by:'bởi',allSent:'Không có gì mới để gửi.',
+  pbiBtn:'📊 Bảng điều khiển Power BI',pbiTitle:'Bảng điều khiển Power BI',pbiOpen:'Mở trong Power BI ↗',pbiFull:'Toàn màn hình',pbiReload:'Tải lại',pbiLoading:'Đang tải báo cáo Power BI…',pbiOffline:'Bạn đang ngoại tuyến. Hãy kết nối mạng để xem bảng điều khiển Power BI.',pbiRetry:'Thử lại'}
 };
 
 // =====================================================================
@@ -838,10 +850,10 @@ function render() {
   const y = window.scrollY;
   $('lang').value = S.lang;
   $('back').style.display = screen === 'home' ? 'none' : '';
-  $('app').className = screen === 'sup' ? 'wide' : '';
-  $('title').textContent = screen === 'home' ? t('title') : screen === 'new' ? t('newStudy') : screen === 'history' ? t('history') : screen === 'sup' ? t('dash') : screen === 'best' ? t('bestTitle') : t('study');
+  $('app').className = screen === 'sup' ? 'wide' : screen === 'pbi' ? 'full' : '';
+  $('title').textContent = screen === 'home' ? t('title') : screen === 'new' ? t('newStudy') : screen === 'history' ? t('history') : screen === 'sup' ? t('dash') : screen === 'best' ? t('bestTitle') : screen === 'pbi' ? t('pbiTitle') : t('study');
   if (screen === 'new') return buildNew();
-  $('app').innerHTML = screen === 'home' ? viewHome() : screen === 'history' ? viewHistory() : screen === 'sup' ? viewSup() : screen === 'best' ? viewBest() : viewDetail();
+  $('app').innerHTML = screen === 'home' ? viewHome() : screen === 'history' ? viewHistory() : screen === 'sup' ? viewSup() : screen === 'best' ? viewBest() : screen === 'pbi' ? viewPbi() : viewDetail();
   if ((screen === 'sup' || screen === 'best') && y) window.scrollTo(0, y);
 }
 // ---------------------------------------------------------------- best operator by operation
@@ -889,6 +901,36 @@ function viewBest() {
   });
   return h;
 }
+function reloadPbi() {
+  const f = $('pbiFrame'), l = $('pbiLoad');
+  if (l) l.classList.remove('hide');
+  if (f) f.src = POWER_BI_URL;
+}
+function pbiFullscreen() {
+  const el = $('pbiWrap');
+  if (!el) return;
+  if (document.fullscreenElement) document.exitFullscreen && document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+}
+function viewPbi() {
+  if (!navigator.onLine) {
+    return `<div class="card"><div class="warn">${t('pbiOffline')}</div>
+      <button style="margin-top:8px" onclick="render()">${t('pbiRetry')}</button></div>`;
+  }
+  return `<div class="card pbi-bar">
+      <b>${t('pbiTitle')}</b>
+      <div class="pbi-acts">
+        <button class="sec small" onclick="reloadPbi()">↻ ${t('pbiReload')}</button>
+        <button class="sec small" onclick="pbiFullscreen()">⛶ ${t('pbiFull')}</button>
+        <a class="pbi-ext" href="${esc(POWER_BI_URL)}" target="_blank" rel="noopener">${t('pbiOpen')}</a>
+      </div>
+    </div>
+    <div id="pbiWrap" class="pbi-wrap">
+      <div id="pbiLoad" class="pbi-load">${t('pbiLoading')}</div>
+      <iframe id="pbiFrame" src="${esc(POWER_BI_URL)}" title="${esc(t('pbiTitle'))}" frameborder="0" allowFullScreen="true" onload="const l=$('pbiLoad');if(l)l.classList.add('hide')"></iframe>
+    </div>`;
+}
 function viewHome() {
   const week = Date.now() - 7 * 86400000, mine = H.filter(h => new Date(h.date).getTime() >= week).length, waiting = H.filter(h => !h.sent).length;
   const who = S.me ? `${t('user')}: <b>${esc(S.me.name)}</b> · ${S.me.role === 'supervisor' ? t('roleSup') : t('roleOff')} <button class="sec small" onclick="logout()">${t('logout')}</button>`
@@ -896,6 +938,7 @@ function viewHome() {
   return `<button class="home" onclick="go('new')">+ ${t('newStudy')}</button>
           <button class="home sec" onclick="go('history')">${t('history')} (${H.length})</button>
           <button class="home sec" onclick="go('best')">${t('bestBtn')}</button>
+          ${POWER_BI_URL ? `<button class="home sec" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
           ${isSup() ? `<button class="home green" onclick="go('sup')">${t('dash')}</button>` : ''}
           <div class="muted">${t('myWeek')}: <b>${mine}</b></div>
           <div class="muted">${who}</div>
@@ -1106,6 +1149,7 @@ function viewSup() {
   const periods = ['today', '7', '30', 'month', '90', 'all'].map(p => `<option value="${p}" ${f2.period === p ? 'selected' : ''}>${t('p_' + p)}</option>`).join('');
   const types = `<option value="">${t('allTypes')}</option>` + TYPES3.map(v => `<option value="${v}" ${f2.type === v ? 'selected' : ''}>${t('ty_' + v)}</option>`).join('');
   let h = `<div class="card"><div class="row" style="align-items:center;flex-wrap:wrap"><div>${t('teamLoaded')}: <b>${TEAM.length}</b></div>
+      ${POWER_BI_URL ? `<button class="sec small" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
       <button class="small" onclick="refreshNow()">${t('refresh')}</button></div></div>`;
   if (!all.length) return h + `<div class="card">${t('noTeam')}</div>`;
   h += `<div class="card"><div class="filters">${sel('period', periods)}${sel('pu', opt(pusAll, f2.pu, t('allPU')))}${sel('line', opt(lines, f2.line, t('allLines')))}${sel('ie', opt(ies, f2.ie, t('allIE')))}${sel('type', types)}<input id="supStyle" type="search" list="supStyles" placeholder="${t('searchStyle')}" value="${esc(f2.style || '')}" oninput="setSupStyle(this.value)" autocomplete="off" style="margin:0"></div>
