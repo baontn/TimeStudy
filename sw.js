@@ -1,5 +1,5 @@
 // Offline cache. Change VERSION every time you update index.html or engine.js (and APP_VER in index.html). The app shows both at the bottom right.
-const VERSION = 'ts-v49';
+const VERSION = 'ts-v50';
 const APP_FILES = ['./', './index.html', './engine.js', './analytics.js', './xlsx_export.js', './chat.js', './pdfview.js'];
 const fresh = f => new Request(f, { cache: 'reload' });     // bypass the browser's HTTP cache so a new version is really stored
 self.addEventListener('install', e => {
