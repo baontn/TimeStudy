@@ -135,6 +135,19 @@ main.full{max-width:100%;padding:8px 12px 16px}
 .pbi-wrap iframe{width:100%;height:100%;border:0;display:block;background:#fff}
 .pbi-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--panel);font-size:14px;pointer-events:none;transition:opacity .25s}
 .pbi-load.hide{opacity:0}
+.prod-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;border-left:4px solid var(--accent);margin-bottom:10px}
+.prod-banner b{font-size:15px}
+.prod-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:var(--sel);color:var(--accent);vertical-align:middle;margin-left:6px}
+.print-only{display:none}
+@media print{
+  body{background:#fff!important;color:#111!important;font-size:12px}
+  header,#author,#aiChatModal,.no-print,button,.pbi-bar{display:none!important}
+  main,main.wide,main.full{max-width:100%!important;padding:0!important;margin:0!important}
+  .card{box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;break-inside:avoid;page-break-inside:avoid;margin-bottom:10px!important}
+  .print-only{display:block!important}
+  details:not([open])>*:not(summary){display:block!important}
+  table{font-size:11px}
+}
 </style></head>
 <body>
 <header><button id="back" onclick="goBack()">&larr;</button><img id="logo" src="logo.png" alt="" onerror="this.remove()"><b id="title"></b>
@@ -247,7 +260,8 @@ const T = {
   r_eff:'Efficiency {v} is below the standard {s}',r_cap:'Capacity is {v} of the target',r_bal:'Balance rate {v} is below {s}',potNote:'+{v} possible by balancing',
   review:'Supervisor review',rv_approved:'Approved',rv_recheck:'Needs recheck',rv_clear:'Clear',rvComment:'Comment for the IE officer',rvSaved:'Review saved.',
   expSummary:'Export summary (Excel)',copySummary:'Copy summary text',copied:'Summary copied.',readOnly:'Study done by another IE officer (read only).',by:'by',allSent:'Nothing new to send.',
-  pbiBtn:'📊 Power BI Dashboard',pbiTitle:'Power BI Dashboard',pbiOpen:'Open in Power BI ↗',pbiFull:'Fullscreen',pbiReload:'Reload',pbiLoading:'Loading Power BI report…',pbiOffline:'You are offline. Connect to the internet to view the live Power BI dashboard.',pbiRetry:'Try again'},
+  pbiBtn:'📊 Power BI Dashboard',pbiTitle:'Power BI Dashboard',pbiOpen:'Open in Power BI ↗',pbiFull:'Fullscreen',pbiReload:'Reload',pbiLoading:'Loading Power BI report…',pbiOffline:'You are offline. Connect to the internet to view the live Power BI dashboard.',pbiRetry:'Try again',
+  roleProd:'Production',prodTitle:'Production Portal',prodSub:'View-only: study results, line balancing, PDF reports, best operators & Power BI',prodBtn:'🏭 Production Portal (View-only)',prodStudiesBtn:'📋 Study Results & Line Balancing',prodViewOnly:'View-only mode',prodExit:'Exit Production View',exportPdf:'📄 PDF Study',prodLatest:'Latest study & line balancing per line',prodAllStudies:'All studies in this period',prodOpenBal:'Balancing',prodPdfShort:'PDF'},
  vi:{title:'Nghiên cứu thời gian',lap:'Vòng',resume:'Tiếp tục',reset:'Xóa vòng đang chạy',lapTime:'Thời gian vòng',total:'Tổng',pcsLap:'Số cái mỗi vòng (may dây chuyền)',partsLbl:'Số chi tiết / sản phẩm',partsFromName:'theo tên công đoạn ({x})',lapFast:'Quá ngắn (dưới 1,5 giây): đã bỏ qua',oddLow:'Hiệu suất {e}%: mỗi vòng dài gấp khoảng {k} lần chuẩn. Có phải may dây chuyền? Nhiều cái mỗi vòng?',oddFix:'Đặt {k} cái mỗi vòng',oddFixed:'Đã đặt {k} cái mỗi vòng.',oddHigh:'Hiệu suất {e}% cao bất thường: kiểm tra Số chi tiết / sản phẩm hoặc SAM.',outlier:'Vòng {k}: {s} giây, gấp {x} lần các vòng khác. Làm lại hoặc chờ hàng?',outDrop:'✕ Loại vòng này',qi_implaus:'{n} công nhân có hiệu suất bất thường (dưới 40% hoặc trên 130%): kiểm tra số cái mỗi vòng, số chi tiết, SAM{who}',vdOk:'Đạt mục tiêu',vdNear:'Gần đạt mục tiêu',vdBad:'Chưa đạt mục tiêu',vdNone:'Kết quả nghiên cứu',vdPartial:'(tạm tính: còn công đoạn chưa bấm giờ)',vdCap:'Năng lực chuyền {c} / {t} cái/giờ ({p}%)',vdCapNoT:'Năng lực chuyền {c} cái/giờ',vdBn:'Nút cổ chai: CĐ {o}{who}',vdFix:'Cách xử lý: {x}',vdGain:'→ khoảng {c} cái/giờ ({g})',giveTxt:'Giao CĐ {from} của {name} cho {to} (cùng máy) → {cap} cái/giờ (ước tính)',stGive:'Gợi ý: giao CĐ {o} cho {to}.',prog:'Tiến độ',progTodo:'chưa bấm',scrollHint:'← vuốt biểu đồ →',recentStyles:'Mã hàng gần đây',bestBtn:'🏅 Công nhân giỏi nhất theo công đoạn',bestTitle:'Công nhân giỏi nhất',bestHelp:'Xếp theo giây/sản phẩm trên từng công đoạn, gộp mọi nghiên cứu đã lưu (của mọi IE). Dưới 5 sản phẩm = ít dữ liệu: xếp sau cùng, không được gọi là tốt nhất.',bestStyleLbl:'Mã hàng',bestStylePh:'Gõ mã hàng hoặc một phần, ví dụ POLO',bestOpLbl:'Công đoạn',bestAllOps:'Tất cả công đoạn',bestMinLbl:'Số sản phẩm bấm tối thiểu',bestEmpty:'Không có nghiên cứu đã lưu khớp. Nghiên cứu của IE khác được tính sau khi bấm Đồng bộ ngay.',bestNoStyle:'Gõ mã hàng ở trên, hoặc bấm một mã hàng gần đây.',bestSummary:'{o} công đoạn · {w} công nhân · {s} nghiên cứu',bestBest:'Tốt nhất',bestFew:'ít dữ liệu',bestWorker:'Công nhân',bestSecG:'giây/SP',bestEffH:'HS',bestCapH:'cái/giờ',bestMeta:'{n} sản phẩm · {s} nghiên cứu',bestMore:'Xem thêm {n} người',bestHidden:'Ẩn {n} công nhân: bấm ít hơn {m} sản phẩm',bestSkipParts:'Bỏ qua {n} kết quả: số chi tiết / sản phẩm khác nhau',bestSkipOdd:'Bỏ qua {n} kết quả: hiệu suất trên 130% (có thể bấm nhầm)',bestParts:'{n} chi tiết',cycS:'cái',spcCyc:'giây/cái',spUnit:'SP',partCol:'CT',partPre:'CT',partMissing:'Còn thiếu: {list} (chưa được tính)',partRename:'Đổi tên chi tiết',partRenameAsk:'Tên của {p} (ví dụ: Thân trước, Thân sau, Cắt chỉ):',partHasLaps:'Chi tiết {p} đã có vòng. Chọn chi tiết đó và bấm 🗑 để xóa cùng các vòng.',partDel:'Xóa chi tiết đang chọn',partDelAsk:'Xóa chi tiết {p}? {n} vòng đã bấm của chi tiết này cũng bị xóa. Chỉ ảnh hưởng {who}; công nhân khác làm công đoạn {op} vẫn giữ nguyên các chi tiết.',partDeleted:'Đã xóa chi tiết {p}.',unParts:'{n} công nhân còn chi tiết chưa bấm (chưa được tính): được giữ lại cùng nghiên cứu, bấm Sửa / Tiếp tục nghiên cứu để bấm tiếp.',goalPcs:'Số sản phẩm cần bấm',pcs:'cái',spc:'giây/cái',lapsTitle:'Các vòng',exclLap:'Loại',undoLap:'Hoàn tác vòng cuối',addWorker:'+ Thêm công nhân thủ công',mwName:'Tên công nhân',mwCode:'Mã (tùy chọn)',mwNeed:'Nhập tên công nhân.',mwDup:'Mã này đã có trong chuyền.',manual:'thêm tay',rmWorker:'Xóa công nhân này và các nghiên cứu đã nhập?',setup:'Thiết lập nghiên cứu',selPU:'Chọn PU',noPU:'Chưa có PU',selLine:'Chọn chuyền',selLineFirst:'Chọn PU và chuyền để xem danh sách công nhân.',workers:'Công nhân',searchWorker:'Tìm công nhân (tên hoặc mã)',chooseOps:'Chọn công đoạn công nhân này làm (31-116). Viền xanh = đã bấm giờ.',confirmOps:'Xác nhận công đoạn',changeOps:'Đổi công đoạn',dupOp:'Công đoạn khác của công nhân này',retime:'Bấm lại',fromPrev:'từ nghiên cứu trước',prevStudy:'Nghiên cứu trước để làm lại',pickPrev:'Chọn nghiên cứu trước',noPrev:'Chuyền này chưa có nghiên cứu trước.',clearRows:'Thao tác này xóa các công nhân đã nhập. Tiếp tục?',needBase:'Chọn nghiên cứu trước để làm lại.',prevTime:'Trước',sessions:'lần bấm',login:'Đăng nhập',loginHelp:'Nhập email và mã PIN do giám sát cấp.',email:'Email',pin:'Mã PIN',logout:'Đăng xuất',syncNow:'Đồng bộ ngay',waiting:'đang chờ gửi (bấm Đồng bộ ngay)',synced:'đã đồng bộ',syncOk:'Đã gửi tất cả.',emailMe:'Gửi báo cáo về email',emailSent:'Đã gửi báo cáo đến {email}.',emailFail:'Không gửi được báo cáo:',notConfigured:'Chưa cài địa chỉ máy chủ trong ứng dụng (API_URL).',refresh:'Làm mới nghiên cứu',updating:'Đang cập nhật...',offline:'Không có mạng. Nghiên cứu được giữ trên điện thoại và sẽ tự gửi sau.',loginFail:'Đăng nhập lỗi:',newStudy:'Nghiên cứu mới',history:'Lịch sử',save:'Lưu nghiên cứu',
   noHistory:'Chưa có nghiên cứu nào.',study:'Chi tiết nghiên cứu',delStudy:'Xóa nghiên cứu này',sure:'Xóa?',
   line:'Chuyền',style:'Mã hàng',ie:'Người làm',target:'Mục tiêu SL/giờ (tùy chọn)',
@@ -283,15 +297,17 @@ const T = {
   r_eff:'Hiệu suất {v} thấp hơn chuẩn {s}',r_cap:'Năng lực đạt {v} so với mục tiêu',r_bal:'Tỷ lệ cân bằng {v} thấp hơn {s}',potNote:'có thể tăng {v} nếu cân bằng',
   review:'Duyệt của giám sát',rv_approved:'Đã duyệt',rv_recheck:'Cần kiểm tra lại',rv_clear:'Xóa',rvComment:'Nhận xét cho IE',rvSaved:'Đã lưu nhận xét.',
   expSummary:'Xuất báo cáo tổng hợp (Excel)',copySummary:'Sao chép nội dung tóm tắt',copied:'Đã sao chép.',readOnly:'Nghiên cứu của IE khác (chỉ xem).',by:'bởi',allSent:'Không có gì mới để gửi.',
-  pbiBtn:'📊 Bảng điều khiển Power BI',pbiTitle:'Bảng điều khiển Power BI',pbiOpen:'Mở trong Power BI ↗',pbiFull:'Toàn màn hình',pbiReload:'Tải lại',pbiLoading:'Đang tải báo cáo Power BI…',pbiOffline:'Bạn đang ngoại tuyến. Hãy kết nối mạng để xem bảng điều khiển Power BI.',pbiRetry:'Thử lại'}
+  pbiBtn:'📊 Bảng điều khiển Power BI',pbiTitle:'Bảng điều khiển Power BI',pbiOpen:'Mở trong Power BI ↗',pbiFull:'Toàn màn hình',pbiReload:'Tải lại',pbiLoading:'Đang tải báo cáo Power BI…',pbiOffline:'Bạn đang ngoại tuyến. Hãy kết nối mạng để xem bảng điều khiển Power BI.',pbiRetry:'Thử lại',
+  roleProd:'Sản xuất',prodTitle:'Cổng Sản Xuất',prodSub:'Chỉ xem: kết quả bấm giờ, cân bằng chuyền, PDF, công nhân giỏi nhất & Power BI',prodBtn:'🏭 Giao diện Sản xuất (Chỉ xem)',prodStudiesBtn:'📋 Kết quả Nghiên cứu & Cân bằng chuyền',prodViewOnly:'Chế độ chỉ xem',prodExit:'Thoát chế độ Sản xuất',exportPdf:'📄 Xuất PDF nghiên cứu',prodLatest:'Nghiên cứu & cân bằng chuyền mới nhất',prodAllStudies:'Tất cả nghiên cứu trong kỳ',prodOpenBal:'Cân bằng',prodPdfShort:'PDF'}
 };
 
 // =====================================================================
 // STATE
 // =====================================================================
 const APP_VER = '4.3';
-let S = { lang:'en', pu:'', line:'G08', style:'PUM25-00054-1301H4', target:'', ie:'', type:'new', baseId:'', manpower:'', note:'', rows:[], extra:[], editId:null, me:null, pin:'', since:0, cycles:3, supMode:false,
-          sup:{ eff:55, bal:70, period:'30', pu:'', line:'', ie:'', type:'', style:'' } };
+let S = { lang:'en', pu:'', line:'G08', style:'PUM25-00054-1301H4', target:'', ie:'', type:'new', baseId:'', manpower:'', note:'', rows:[], extra:[], editId:null, me:null, pin:'', since:0, cycles:3, supMode:false, prodMode:false,
+          sup:{ eff:55, bal:70, period:'30', pu:'', line:'', ie:'', type:'', style:'' },
+          prod:{ period:'30', pu:'', line:'', style:'' } };
 let H = [];                                        // my saved studies
 let TEAM = [], REV = {}, SYNCING = false;      // studies from the server, supervisor reviews
 let screen = 'home', detailId = null, detailBack = 'history', active = -1, live = null;
@@ -306,6 +322,7 @@ const save = saveDraft;
 try {
   Object.assign(S, JSON.parse(localStorage.getItem('ts_draft') || '{}'));
   S.sup = Object.assign({ eff:55, bal:70, period:'30', pu:'', line:'', ie:'', type:'', style:'' }, S.sup || {});
+  S.prod = Object.assign({ period:'30', pu:'', line:'', style:'' }, S.prod || {});
   S.best = Object.assign({ style:'', op:'', min:3 }, S.best || {});
   H = JSON.parse(localStorage.getItem('ts_hist') || '[]');
   const old = JSON.parse(localStorage.getItem('ts') || 'null');            // migrate version 0.2 data
@@ -335,11 +352,15 @@ const fmtDate = iso => new Date(iso).toLocaleString(S.lang === 'vi' ? 'vi-VN' : 
 const fmtDay = iso => new Date(iso).toLocaleDateString(S.lang === 'vi' ? 'vi-VN' : 'en-GB');
 const fmtWhen = ms => { const d = new Date(ms), hm = d.toTimeString().slice(0, 5);          // modified: time today, date + time otherwise
   return d.toDateString() === new Date().toDateString() ? hm : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hm; };
-const isSup = () => !!(S.supMode || (S.me && S.me.role === 'supervisor'));
+const URL_PROD = /^(production|prod)$/i.test(new URLSearchParams(location.search).get('mode') || '') || /^#?production$/i.test(location.hash || '');
+const isProdRole = () => !!(S.me && /^(production|prod)$/i.test(String(S.me.role || '').trim()));
+const isProd = () => URL_PROD || isProdRole() || !!S.prodMode;
+const isSup = () => !isProd() && !!(S.supMode || (S.me && S.me.role === 'supervisor'));
 const findStudy = id => H.find(x => x.id === id) || TEAM.find(x => x.id === id);
 function go(s, id, from) {
-  if (s === 'sup' || s === 'best') setTimeout(refreshNow, 0);           // pull the other IE officers' studies
-  if (s === 'detail') detailBack = from || (screen === 'sup' ? 'sup' : 'history');
+  if (isProd() && (s === 'new' || s === 'history' || s === 'sup')) s = 'prod';
+  if (s === 'sup' || s === 'best' || s === 'prod') setTimeout(refreshNow, 0);           // pull the other IE officers' studies
+  if (s === 'detail') detailBack = from || (screen === 'sup' ? 'sup' : screen === 'prod' ? 'prod' : 'history');
   screen = s; detailId = id ?? null; render();
 }
 function goBack() { go(screen === 'detail' ? detailBack : 'home'); }
@@ -850,11 +871,11 @@ function render() {
   const y = window.scrollY;
   $('lang').value = S.lang;
   $('back').style.display = screen === 'home' ? 'none' : '';
-  $('app').className = screen === 'sup' ? 'wide' : screen === 'pbi' ? 'full' : '';
-  $('title').textContent = screen === 'home' ? t('title') : screen === 'new' ? t('newStudy') : screen === 'history' ? t('history') : screen === 'sup' ? t('dash') : screen === 'best' ? t('bestTitle') : screen === 'pbi' ? t('pbiTitle') : t('study');
+  $('app').className = (screen === 'sup' || screen === 'prod') ? 'wide' : screen === 'pbi' ? 'full' : '';
+  $('title').textContent = screen === 'home' ? (isProd() ? t('prodTitle') : t('title')) : screen === 'new' ? t('newStudy') : screen === 'history' ? t('history') : screen === 'sup' ? t('dash') : screen === 'prod' ? t('prodStudiesBtn').replace(/^📋\s*/, '') : screen === 'best' ? t('bestTitle') : screen === 'pbi' ? t('pbiTitle') : t('study');
   if (screen === 'new') return buildNew();
-  $('app').innerHTML = screen === 'home' ? viewHome() : screen === 'history' ? viewHistory() : screen === 'sup' ? viewSup() : screen === 'best' ? viewBest() : screen === 'pbi' ? viewPbi() : viewDetail();
-  if ((screen === 'sup' || screen === 'best') && y) window.scrollTo(0, y);
+  $('app').innerHTML = screen === 'home' ? viewHome() : screen === 'history' ? viewHistory() : screen === 'sup' ? viewSup() : screen === 'prod' ? viewProdStudies() : screen === 'best' ? viewBest() : screen === 'pbi' ? viewPbi() : viewDetail();
+  if ((screen === 'sup' || screen === 'prod' || screen === 'best') && y) window.scrollTo(0, y);
 }
 // ---------------------------------------------------------------- best operator by operation
 const cmpSeq = (a, b) => { const x = AN.opSeq(a), y = AN.opSeq(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
@@ -931,7 +952,89 @@ function viewPbi() {
       <iframe id="pbiFrame" src="${esc(POWER_BI_URL)}" title="${esc(t('pbiTitle'))}" frameborder="0" allowFullScreen="true" onload="const l=$('pbiLoad');if(l)l.classList.add('hide')"></iframe>
     </div>`;
 }
+function setProd(k, v) { S.prod[k] = v; if (k === 'pu') S.prod.line = ''; save(); render(); }
+let prodStyleTimer = null;
+function setProdStyle(v) {
+  clearTimeout(prodStyleTimer);
+  prodStyleTimer = setTimeout(() => {
+    S.prod.style = v; save(); render();
+    const el = $('prodStyle'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, 300);
+}
+function openProdPdf(id, ev) {
+  if (ev) ev.stopPropagation();
+  go('detail', id, 'prod');
+  setTimeout(() => exportPdf(id), 120);
+}
+function viewProdHome() {
+  const all = allStudies();
+  const roleLabel = S.me ? (isProdRole() ? t('roleProd') : S.me.role === 'supervisor' ? t('roleSup') : t('roleOff')) : '';
+  const who = S.me ? `${t('user')}: <b>${esc(S.me.name)}</b> · ${roleLabel} <button class="sec small" onclick="logout()">${t('logout')}</button>`
+                   : `<button onclick="openLogin()">${t('login')}</button>`;
+  const canExit = S.prodMode && !URL_PROD && !isProdRole();
+  return `<div class="card prod-banner">
+      <div><b>🏭 ${t('prodTitle')}</b><span class="prod-badge">${t('prodViewOnly')}</span><div class="muted" style="font-size:13px;margin-top:2px">${t('prodSub')}</div></div>
+      ${canExit ? `<button class="sec small" onclick="S.prodMode=false;save();render()">← ${t('prodExit')}</button>` : ''}
+    </div>
+    <button class="home" onclick="go('prod')">${t('prodStudiesBtn')} (${all.length})</button>
+    <button class="home sec" onclick="go('best')">${t('bestBtn')}</button>
+    ${POWER_BI_URL ? `<button class="home sec" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
+    <div class="muted">${who}</div>
+    ${API_URL ? `<div class="muted">${t('teamLoaded')}: <b>${all.length}</b> <button class="sec small" onclick="refreshNow()">↻ ${t('refresh')}</button></div>` : ''}`;
+}
+function viewProdStudies() {
+  const fp = S.prod, all = allStudies(), set = setOf();
+  const list = AN.filterStudies(all, { from: AN.periodFrom(fp.period), touched: fp.period === 'today', pu: fp.pu, puOf, line: fp.line, style: fp.style });
+  const last = AN.latestPerLine(list).map(s => ({ s, r: AN.rag(s, set), b: AN.bottleneck(s), pot: AN.potential(s) }))
+    .sort((a, b) => String(a.s.line).localeCompare(String(b.s.line), undefined, { numeric: true, sensitivity: 'base' }));
+  const opt = (arr, cur, ph) => `<option value="">${ph}</option>` + arr.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const pusAll = [...new Set(all.map(studyPU).filter(Boolean))].sort();
+  const lines = [...new Set(all.filter(x => !fp.pu || studyPU(x) === fp.pu).map(x => x.line))].sort();
+  const sel = (key, body) => `<select onchange="setProd('${key}',this.value)">${body}</select>`;
+  const periods = ['today', '7', '30', 'month', '90', 'all'].map(p => `<option value="${p}" ${fp.period === p ? 'selected' : ''}>${t('p_' + p)}</option>`).join('');
+  let h = `<div class="card"><div class="row" style="align-items:center;flex-wrap:wrap">
+      <div><b>🏭 ${t('prodTitle')}</b> <span class="prod-badge">${t('prodViewOnly')}</span> · ${t('teamLoaded')}: <b>${all.length}</b></div>
+      <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="sec small" onclick="go('best')">${t('bestBtn')}</button>
+        ${POWER_BI_URL ? `<button class="sec small" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
+        <button class="small" onclick="refreshNow()">↻ ${t('refresh')}</button>
+      </div>
+    </div></div>`;
+  if (!all.length) return h + `<div class="card">${t('noTeam')}</div>`;
+  h += `<div class="card"><div class="filters">${sel('period', periods)}${sel('pu', opt(pusAll, fp.pu, t('allPU')))}${sel('line', opt(lines, fp.line, t('allLines')))}<input id="prodStyle" type="search" list="prodStyles" placeholder="${t('searchStyle')}" value="${esc(fp.style || '')}" oninput="setProdStyle(this.value)" autocomplete="off" style="margin:0"></div>
+      <datalist id="prodStyles">${[...new Set(all.map(s => s.style).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist></div>`;
+  if (!list.length) return h + `<div class="card">${t('noHistory')}</div>`;
+  h += `<div class="card"><h3>${t('prodLatest')}</h3><div class="scroll"><table>
+      <tr><th class="l"></th><th class="l">${t('cLine')}</th><th class="l">${t('cStyle')}</th><th>${t('cDate')}</th><th>${t('cEff')}</th><th>${t('cCap')}</th><th>${t('cBal')}</th><th class="l">${t('cBn')}</th><th>${t('cPot')}</th><th>PDF</th></tr>`
+    + last.map(x => `<tr class="go" onclick="go('detail','${x.s.id}','prod')">
+      <td class="l"><span class="dot ${x.r.color}"></span></td>
+      <td class="l"><b>${esc(x.s.line)}</b>${studyPU(x.s) ? ` <small class="muted">${esc(studyPU(x.s))}</small>` : ''}</td>
+      <td class="l">${esc(x.s.style)}${x.s.note ? `<br><small class="muted">📝 ${esc(x.s.note)}</small>` : ''}</td>
+      <td>${fmtDay(x.s.date)}</td>
+      <td><b>${P(x.s.result.lineEfficiency)}</b></td>
+      <td>${f(x.s.result.lineCapacity, 0)}${Number(x.s.target) ? ' / ' + x.s.target : ''}</td>
+      <td>${P(x.s.result.balanceRate, 0)}</td>
+      <td class="l">${x.b ? `${t('opn')} ${x.b.op}` : '–'}</td>
+      <td>${x.pot > 0.01 ? '+' + P(x.pot, 0) : '–'}</td>
+      <td><button class="sec small" onclick="openProdPdf('${x.s.id}',event)">📄 ${t('prodPdfShort')}</button></td>
+    </tr>`).join('') + `</table></div></div>`;
+  const ordered = list.slice().sort((a, b) => AN.when(b) - AN.when(a));
+  h += `<div class="card"><h3>${t('prodAllStudies')} (${ordered.length})</h3><div class="scroll"><table>
+      <tr><th class="l">${t('cLine')}</th><th class="l">${t('cStyle')}</th><th>${t('cDate')}</th><th class="l">${t('cIE')}</th><th>${t('cEff')}</th><th>${t('cCap')}</th><th>${t('cBal')}</th><th>PDF</th></tr>`
+    + ordered.map(s => `<tr class="go" onclick="go('detail','${s.id}','prod')">
+      <td class="l"><b>${esc(s.line)}</b></td>
+      <td class="l">${esc(s.style)}${s.note ? `<br><small class="muted">📝 ${esc(s.note)}</small>` : ''}</td>
+      <td>${fmtDate(s.date)}</td>
+      <td class="l">${esc(s.ie || '')}</td>
+      <td>${P(s.result.lineEfficiency)}</td>
+      <td>${f(s.result.lineCapacity, 0)}${Number(s.target) ? ' / ' + s.target : ''}</td>
+      <td>${P(s.result.balanceRate, 0)}</td>
+      <td><button class="sec small" onclick="openProdPdf('${s.id}',event)">📄 ${t('prodPdfShort')}</button></td>
+    </tr>`).join('') + `</table></div></div>`;
+  return h;
+}
 function viewHome() {
+  if (isProd()) return viewProdHome();
   const week = Date.now() - 7 * 86400000, mine = H.filter(h => new Date(h.date).getTime() >= week).length, waiting = H.filter(h => !h.sent).length;
   const who = S.me ? `${t('user')}: <b>${esc(S.me.name)}</b> · ${S.me.role === 'supervisor' ? t('roleSup') : t('roleOff')} <button class="sec small" onclick="logout()">${t('logout')}</button>`
                    : `<button onclick="openLogin()">${t('login')}</button>`;
@@ -939,6 +1042,7 @@ function viewHome() {
           <button class="home sec" onclick="go('history')">${t('history')} (${H.length})</button>
           <button class="home sec" onclick="go('best')">${t('bestBtn')}</button>
           ${POWER_BI_URL ? `<button class="home sec" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
+          <button class="home sec" onclick="S.prodMode=true;save();go('home')">${t('prodBtn')}</button>
           ${isSup() ? `<button class="home green" onclick="go('sup')">${t('dash')}</button>` : ''}
           <div class="muted">${t('myWeek')}: <b>${mine}</b></div>
           <div class="muted">${who}</div>
@@ -975,24 +1079,38 @@ async function saveReview(id, status) {      // reviews live on the server, so t
     toast(t('rvSaved')); render();
   } catch (e) { toast(e.message); }
 }
+function exportPdf(id) {
+  const h = findStudy(id); if (!h) return;
+  const prevTitle = document.title;
+  const day = String(h.date || '').slice(0, 10) || 'study';
+  document.title = `TimeStudy_${h.line || 'Line'}_${h.style || 'Style'}_${day}`.replace(/[^\w.-]+/g, '_');
+  window.print();
+  setTimeout(() => { document.title = prevTitle; }, 1000);
+}
 function viewDetail() {
   const h = findStudy(detailId);
   if (!h) return `<div class="card">${t('noHistory')}</div>`;
-  const own = H.some(x => x.id === h.id), q = h.quality || AN.quality(h), rv = REV[h.id];
+  const prod = isProd();
+  const own = !prod && H.some(x => x.id === h.id), q = h.quality || AN.quality(h), rv = REV[h.id];
   const rvCard = rv ? `<div class="card q-${rv.status === 'approved' ? 'ok' : 'review'}"><b>${t('review')}: ${t('rv_' + rv.status)}</b> <small class="muted">${esc(rv.by)}</small>${rv.comment ? `<div>${esc(rv.comment)}</div>` : ''}</div>` : '';
-  return `<div class="card"><b>${t('line')} ${esc(h.line)}</b> &nbsp; <small>${esc(h.style)}</small> ${qBadge(h)} ${revBadge(h.id)}<br>
+  return `<div class="print-only" style="margin-bottom:8px;border-bottom:2px solid #222;padding-bottom:6px">
+      <b style="font-size:16px">${t('title')} — ${t('line')} ${esc(h.line)} · ${esc(h.style)}</b>
+      <div>${fmtDate(h.date)}${h.ie ? ' · ' + esc(h.ie) : ''}${Number(h.target) ? ' · Target: ' + esc(h.target) + ' ' + t('pcsHr') : ''}</div>
+    </div>
+    <div class="card"><b>${t('line')} ${esc(h.line)}</b> &nbsp; <small>${esc(h.style)}</small> ${qBadge(h)} ${revBadge(h.id)} ${prod ? `<span class="prod-badge no-print">${t('prodViewOnly')}</span>` : ''}<br>
       <small>${fmtDate(h.date)}${h.ie ? ' · ' + esc(h.ie) : ''}${h.updated ? ' · ' + t('updated') + ' ' + fmtDate(h.updated) : ''}</small>${API_URL && own ? (h.sent ? ` <small class="muted">✓ ${t('synced')}</small>` : ` <small class="warn">⏳ ${t('waiting')}</small>`) : ''}
       <div class="muted">${nameOfType(h.type)}${Number(h.manpower) ? ' · ' + t('manpower').replace(' (optional)', '').replace(' (tùy chọn)', '') + ': ' + esc(h.manpower) : ''}</div>
-      ${h.note ? `<div>📝 ${esc(h.note)}</div>` : ''}${own ? '' : `<div class="muted">${t('readOnly')}</div>`}</div>`
+      ${h.note ? `<div>📝 ${esc(h.note)}</div>` : ''}${own || prod ? '' : `<div class="muted no-print">${t('readOnly')}</div>`}</div>`
     + rvCard + (q.issues.length ? qualityHtml(q) : '')
     + ((h.opsSnap || []).some(o => o.samOrig != null) ? `<div class="card q-check">✎ ${t('samEdited')}: ${(h.opsSnap || []).filter(o => o.samOrig != null).map(o => `${t('opn')} ${o.no}: ${f(o.samOrig, 4)} → <b>${f(o.sam, 4)}</b>`).join(' · ')}</div>` : '')
-    + (own && (h.pending || []).length ? `<div class="card q-check">⏳ ${esc(tf('unKept', { n: h.pending.length, list: h.pending.map(p => `${p.name} (${t('opn')} ${p.opText}, ${fmtT(p.ms)})`).join(', ') }))}</div>` : '')
-    + (own ? `<button onclick="editStudy('${h.id}')">${t('editStudy')}</button>
-              <button onclick="emailReport('${h.id}')">${t('emailMe')}${S.me ? ' → ' + esc(S.me.email) : ''}</button>` : '')
-    + `<button class="sec" onclick="exportExcel('${h.id}')">${t('exportXlsx')}</button>`
+    + (own && (h.pending || []).length ? `<div class="card q-check no-print">⏳ ${esc(tf('unKept', { n: h.pending.length, list: h.pending.map(p => `${p.name} (${t('opn')} ${p.opText}, ${fmtT(p.ms)})`).join(', ') }))}</div>` : '')
+    + (own ? `<button class="no-print" onclick="editStudy('${h.id}')">${t('editStudy')}</button>
+              <button class="no-print" onclick="emailReport('${h.id}')">${t('emailMe')}${S.me ? ' → ' + esc(S.me.email) : ''}</button>` : '')
+    + `<button class="no-print" onclick="exportPdf('${h.id}')">${t('exportPdf')}</button>`
+    + (prod ? '' : `<button class="sec no-print" onclick="exportExcel('${h.id}')">${t('exportXlsx')}</button>`)
     + (isSup() ? reviewPanel(h) : '')
     + showResult(h.result, Number(h.target), h.raw, Number(h.manpower), h.opsSnap)
-    + (own ? `<button class="red" onclick="delStudy('${h.id}')">${t('delStudy')}</button>` : '');
+    + (own ? `<button class="red no-print" onclick="delStudy('${h.id}')">${t('delStudy')}</button>` : '');
 }
 function balanceChart(r, tgt) {              // inline SVG: capacity per operation, bottleneck in red
   const ops = Object.keys(r.opCap).map(Number).sort((a, b) => a - b);
@@ -1101,7 +1219,7 @@ async function refreshNow() {
   if (!API_URL || !S.me) return;
   if (!navigator.onLine) { toast(t('offline')); return; }
   try { await pullTeam(); } catch (e) { toast(e.message); }
-  if (screen === 'sup' || screen === 'best') render();
+  if (screen === 'sup' || screen === 'prod' || screen === 'best') render();
 }
 function setSup(k, v) { S.sup[k] = v; if (k === 'pu') S.sup.line = ''; save(); render(); }
 let styleTimer = null;
@@ -1296,7 +1414,7 @@ async function syncAll(manual) {
   catch (e) {
     if (/Wrong email or PIN/.test(e.message)) { S.pin = ''; save(); openLogin(e.message); }
     else if (manual) toast(e.message);
-  } finally { SYNCING = false; if (['home', 'history', 'sup'].includes(screen)) render(); }
+  } finally { SYNCING = false; if (['home', 'history', 'sup', 'prod', 'best'].includes(screen)) render(); }
 }
 async function emailReport(id) {              // one tap: save the study on the server and e-mail the Excel report to the logged-in user
   const h = H.find(x => x.id === id); if (!h) return;
@@ -1370,10 +1488,11 @@ async function boot() {
   if (!S.editId) S.style = DB.findStyle(S.style) || DB.styles()[0] || '';
   fixSel();
   if (!S.ie && S.me) S.ie = S.me.name;
-  if (S.rows.some(r => r.t0 !== null)) screen = 'new';     // stopwatches were running when the app was closed: go straight back to them
+  if (!isProd() && S.rows.some(r => r.t0 !== null)) screen = 'new';     // stopwatches were running when the app was closed: go straight back to them
   render();
   loadLogo();
   if (API_URL && (!S.me || !S.pin)) openLogin();   // sync happens on login, Save, Email, and Sync now - never automatically on open/reconnect
+  else if (isProd() && API_URL && S.me) setTimeout(refreshNow, 0);
 }
 boot();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
