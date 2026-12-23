@@ -1,8 +1,16 @@
 // =====================================================================
-// CRYSTAL BRAIN 2.0 CHAT ASSISTANT (via Google Apps Script proxy)
+// TIMESTUDY AI CHAT ASSISTANT (Groq -> Cerebras -> OpenRouter via GAS)
 // =====================================================================
 (() => {
+  const PROVIDERS = [
+    { id: 'auto',          label: 'Auto (Groq → Cerebras → OpenRouter)' },
+    { id: 'groq',          label: 'Groq (Fastest / Free)' },
+    { id: 'cerebras',      label: 'Cerebras (High Volume / Free)' },
+    { id: 'openrouter',    label: 'OpenRouter (:free models)' },
+    { id: 'crystal_brain', label: 'Crystal Brain 2.0 (Company)' }
+  ];
   const DEFAULT_BOT_ID = '7649747067320926208';
+  const PROV_LS = 'ts_ai_provider';
   const BOT_LS = 'ts_cb_bot_id';
   const CTX_LS = 'ts_cb_ctx';
   const MAX_TURNS = 10;
@@ -11,26 +19,25 @@
     en: {
       btn: 'AI Chat',
       title: 'TimeStudy AI Assistant',
-      subProxy: 'Powered by Crystal Brain 2.0',
-      subCustom: 'Crystal Brain (custom bot)',
-      ctxLbl: 'Include current screen data (anonymized)',
+      subDefault: 'Free AI via server (Groq / Fallback)',
+      ctxLbl: 'Include current screen data',
       ph: 'Ask about bottlenecks, balancing, efficiency...',
       send: 'Send',
       clear: 'Clear',
       settings: 'Settings',
       close: 'Close',
-      thinking: 'Crystal Brain is thinking...',
+      thinking: 'Thinking...',
       empty: 'Ask me anything about this time study, line balancing, bottlenecks, or IE concepts.',
       offline: 'You are offline. Connect to the internet to use AI Chat.',
       rateLimit: 'Rate limit reached. Please wait a few seconds and try again.',
-      notSetup: 'Server chat is not enabled yet. Paste apps_script_chat.gs into your Google Apps Script and add CRYSTAL_BRAIN_PAT in Project Settings → Script Properties, then redeploy.',
-      botLbl: 'Crystal Brain Bot ID (optional)',
-      botHelp: 'Leave blank to use the default Crystal Brain 2.0 agent (' + DEFAULT_BOT_ID + ') configured on your Google Apps Script server.',
+      notSetup: 'AI Chat is not configured on the server yet. Paste apps_script_chat.gs into Google Apps Script and add GROQ_API_KEY (free at console.groq.com/keys) in Project Settings → Script Properties, then redeploy.',
+      provLbl: 'AI Provider',
+      provHelp: 'Auto uses Groq first and automatically falls back to Cerebras or OpenRouter if configured in Apps Script Script Properties.',
+      botLbl: 'Crystal Brain Bot ID (only for Crystal Brain)',
       botPh: DEFAULT_BOT_ID + ' (optional)',
       saveSet: 'Save settings',
       savedSet: 'Chat settings saved.',
-      resetBot: 'Use default bot',
-      privacyNote: 'Tip: Worker names/codes are omitted automatically when sending study data. Your Crystal Brain token is stored securely on the server, never in the browser.',
+      resetSet: 'Reset defaults',
       q1: 'Analyze the bottleneck & suggest balancing',
       q2: 'How can this line reach the target?',
       q3: 'Check study quality issues & next steps',
@@ -39,26 +46,25 @@
     vi: {
       btn: 'Chat AI',
       title: 'Trợ lý AI TimeStudy',
-      subProxy: 'Sử dụng Crystal Brain 2.0',
-      subCustom: 'Crystal Brain (bot tùy chỉnh)',
-      ctxLbl: 'Kèm dữ liệu màn hình hiện tại (ẩn tên công nhân)',
+      subDefault: 'AI miễn phí qua máy chủ (Groq / Dự phòng)',
+      ctxLbl: 'Kèm dữ liệu màn hình hiện tại',
       ph: 'Hỏi về nút cổ chai, cân bằng chuyền, hiệu suất...',
       send: 'Gửi',
       clear: 'Xóa',
       settings: 'Cài đặt',
       close: 'Đóng',
-      thinking: 'Crystal Brain đang suy nghĩ...',
+      thinking: 'Đang suy nghĩ...',
       empty: 'Hỏi bất cứ điều gì về nghiên cứu thời gian này, cân bằng chuyền, nút cổ chai hoặc kiến thức IE.',
       offline: 'Không có mạng. Hãy kết nối internet để dùng Chat AI.',
       rateLimit: 'Đã chạm giới hạn tốc độ. Vui lòng đợi vài giây rồi thử lại.',
-      notSetup: 'Máy chủ chưa bật tính năng Chat. Hãy dán mã apps_script_chat.gs vào Google Apps Script, thêm CRYSTAL_BRAIN_PAT trong Project Settings → Script Properties rồi triển khai lại.',
-      botLbl: 'Crystal Brain Bot ID (tùy chọn)',
-      botHelp: 'Để trống để dùng agent Crystal Brain 2.0 mặc định (' + DEFAULT_BOT_ID + ') trên máy chủ Google Apps Script.',
+      notSetup: 'Máy chủ chưa cấu hình Chat AI. Hãy dán mã apps_script_chat.gs vào Google Apps Script và thêm GROQ_API_KEY (miễn phí tại console.groq.com/keys) trong Project Settings → Script Properties rồi triển khai lại.',
+      provLbl: 'Nhà cung cấp AI',
+      provHelp: 'Chế độ Auto dùng Groq trước và tự động chuyển sang Cerebras hoặc OpenRouter nếu đã cấu hình trong Script Properties.',
+      botLbl: 'Crystal Brain Bot ID (chỉ dùng cho Crystal Brain)',
       botPh: DEFAULT_BOT_ID + ' (tùy chọn)',
       saveSet: 'Lưu cài đặt',
       savedSet: 'Đã lưu cài đặt chat.',
-      resetBot: 'Dùng bot mặc định',
-      privacyNote: 'Lưu ý: Tên và mã công nhân được tự động ẩn trước khi gửi dữ liệu. Token Crystal Brain được lưu an toàn trên máy chủ, không lưu trong trình duyệt.',
+      resetSet: 'Khôi phục mặc định',
       q1: 'Phân tích nút cổ chai & gợi ý cân bằng chuyền',
       q2: 'Làm sao để chuyền đạt mục tiêu?',
       q3: 'Kiểm tra chất lượng nghiên cứu & việc cần làm',
@@ -69,10 +75,13 @@
   let open = false;
   let showSettings = false;
   let busy = false;
+  let lastMeta = '';
   let msgs = []; // [{ role: 'user'|'model', text: string, err?: boolean }]
 
   const lang = () => (typeof S !== 'undefined' && S.lang === 'vi') ? 'vi' : 'en';
   const ct = k => CT[lang()][k] || CT.en[k] || k;
+  const getProvider = () => { try { return (localStorage.getItem(PROV_LS) || 'auto').trim(); } catch (e) { return 'auto'; } };
+  const setProvider = v => { try { localStorage.setItem(PROV_LS, v || 'auto'); } catch (e) {} };
   const getBotId = () => { try { return (localStorage.getItem(BOT_LS) || '').trim(); } catch (e) { return ''; } };
   const setBotId = v => { try { const t = String(v || '').trim(); if (t) localStorage.setItem(BOT_LS, t); else localStorage.removeItem(BOT_LS); } catch (e) {} };
   const getUseCtx = () => { try { return localStorage.getItem(CTX_LS) !== '0'; } catch (e) { return true; } };
@@ -102,7 +111,7 @@
     return out;
   }
 
-  // Build compact, anonymized context from the current TimeStudy screen
+  // Build compact context from the current TimeStudy screen (includes operator names & study notes)
   function summarizeResult(res, target, meta) {
     if (!res) return null;
     const ops = (res.ops || []).slice(0, 30).map(o => ({
@@ -113,7 +122,8 @@
       operators: Number(o.operators || 0).toFixed(2)
     }));
     const workers = (res.workers || []).slice(0, 40).map((w, idx) => ({
-      operator: 'Op#' + (idx + 1),
+      name: w.name || ('Op#' + (idx + 1)),
+      emp: w.emp || '',
       ops: w.ops,
       avgSec: Number(w.sec || 0).toFixed(1),
       pcsHr: Math.round(w.capacity || 0),
@@ -132,7 +142,7 @@
       operations: ops,
       operators: workers,
       suggestedMoves: (res.moves || []).slice(0, 5).map(m => ({
-        op: m.op, from: m.from, to: m.to, newCap: Math.round(m.newCap || 0)
+        name: m.name || '', emp: m.emp || '', op: m.op, from: m.from, to: m.to, newCap: Math.round(m.newCap || 0)
       }))
     };
   }
@@ -160,14 +170,18 @@
         return {
           screen: 'live_study',
           study: (typeof live !== 'undefined' && live)
-            ? summarizeResult(live, S.target, { line: S.line, style: S.style, type: S.type || 'new', manpower: S.manpower || null })
-            : { line: S.line, style: S.style, targetPcsHr: Number(S.target) || null, timedRows: (S.rows || []).length }
+            ? summarizeResult(live, S.target, {
+                line: S.line, style: S.style, type: S.type || 'new',
+                manpower: S.manpower || null, note: S.note || ''
+              })
+            : { line: S.line, style: S.style, targetPcsHr: Number(S.target) || null, note: S.note || '', timedRows: (S.rows || []).length }
         };
       }
       if (scr === 'sup' && typeof allStudies === 'function') {
         const all = allStudies();
         const recent = all.slice(0, 25).map(h => ({
           line: h.line, style: h.style, date: (h.date || '').slice(0, 10),
+          note: h.note || '',
           cap: Math.round((h.result && h.result.lineCapacity) || 0),
           target: Number(h.target) || null,
           effPct: Math.round(((h.result && h.result.lineEfficiency) || 0) * 100),
@@ -182,6 +196,7 @@
           savedStudiesCount: H.length,
           recentStudies: H.slice(0, 10).map(h => ({
             line: h.line, style: h.style, date: (h.date || '').slice(0, 10),
+            note: h.note || '',
             cap: Math.round((h.result && h.result.lineCapacity) || 0),
             effPct: Math.round(((h.result && h.result.lineEfficiency) || 0) * 100),
             bn: (h.result && h.result.bottleneckOps) || []
@@ -192,16 +207,18 @@
     return null;
   }
 
-  async function callCrystalBrain(botId, history, ctx) {
+  async function callAiServer(provider, botId, history, ctx) {
     if (typeof api !== 'function') throw new Error('NOT_SETUP');
     const payload = {
+      provider: provider || 'auto',
       lang: lang(),
       context: ctx,
       messages: history.map(m => ({ role: m.role, text: m.text }))
     };
-    if (botId) payload.botId = botId;
+    if (provider === 'crystal_brain' && botId) payload.botId = botId;
     const r = await api('chat', payload, 75000);
     if (!r.reply) throw new Error('Empty response from server');
+    if (r.provider) lastMeta = r.provider + (r.model ? (' · ' + r.model) : '');
     return r.reply;
   }
 
@@ -219,15 +236,16 @@
 
     const history = msgs.filter(m => !m.err).slice(-MAX_TURNS);
     const ctx = buildContext();
+    const provider = getProvider();
     const botId = getBotId();
 
     try {
-      const reply = await callCrystalBrain(botId, history, ctx);
+      const reply = await callAiServer(provider, botId, history, ctx);
       msgs.push({ role: 'model', text: reply });
     } catch (e) {
       let msg = e.message || 'Error';
       if (msg === 'RATE_LIMIT' || /429|quota|rate limit/i.test(msg)) msg = ct('rateLimit');
-      else if (msg === 'NOT_SETUP' || /unknown action|invalid action|CRYSTAL_BRAIN_PAT|GEMINI_API_KEY|not configured/i.test(msg)) msg = ct('notSetup');
+      else if (msg === 'NOT_SETUP' || /unknown action|invalid action|No AI API key|GROQ_API_KEY|CRYSTAL_BRAIN_PAT|not configured/i.test(msg)) msg = ct('notSetup');
       msgs.push({ role: 'model', text: msg, err: true });
     } finally {
       busy = false;
@@ -251,19 +269,23 @@
     const el = document.getElementById('aiChatModal');
     if (!open) { if (el) el.remove(); return; }
     const box = ensureDrawer();
+    const provider = getProvider();
     const customBot = getBotId();
     const useCtx = getUseCtx();
+    const provObj = PROVIDERS.find(p => p.id === provider) || PROVIDERS[0];
+    const subText = lastMeta || (provider === 'auto' ? ct('subDefault') : provObj.label);
 
     const bodyHtml = showSettings ? `
       <div class="ai-set">
+        <label>${ct('provLbl')}</label>
+        <select id="aiProvSel">${PROVIDERS.map(p => `<option value="${p.id}" ${p.id === provider ? 'selected' : ''}>${escHtml(p.label)}</option>`).join('')}</select>
+        <div class="muted" style="font-size:12px;margin-bottom:8px">${ct('provHelp')}</div>
         <label>${ct('botLbl')}</label>
         <input id="aiBotInp" type="text" inputmode="numeric" placeholder="${ct('botPh')}" value="${escHtml(customBot)}" autocomplete="off">
-        <div class="muted" style="font-size:12px;margin-bottom:8px">${ct('botHelp')}</div>
-        <div class="row">
+        <div class="row" style="margin-top:8px">
           <button onclick="TSChat.saveSettings()">${ct('saveSet')}</button>
-          ${customBot ? `<button class="sec" onclick="TSChat.resetBot()">${ct('resetBot')}</button>` : ''}
+          <button class="sec" onclick="TSChat.resetSettings()">${ct('resetSet')}</button>
         </div>
-        <div class="muted" style="font-size:12px;margin-top:8px">${ct('privacyNote')}</div>
       </div>` : `
       <label class="ai-ctx">
         <input type="checkbox" ${useCtx ? 'checked' : ''} onchange="TSChat.toggleCtx(this.checked)">
@@ -293,7 +315,7 @@
         <div class="ai-head">
           <div>
             <b>✨ ${ct('title')}</b>
-            <small class="muted">${customBot ? ct('subCustom') : ct('subProxy')}</small>
+            <small class="muted">${escHtml(subText)}</small>
           </div>
           <div class="ai-acts">
             <button class="sec small" title="${ct('settings')}" onclick="TSChat.toggleSettings()">⚙</button>
@@ -329,14 +351,19 @@
       sendText(v);
     },
     saveSettings: () => {
+      const p = document.getElementById('aiProvSel');
       const b = document.getElementById('aiBotInp');
+      if (p) setProvider(p.value);
       if (b) setBotId(b.value);
+      lastMeta = '';
       showSettings = false;
       if (typeof toast === 'function') toast(ct('savedSet'));
       renderChat();
     },
-    resetBot: () => {
+    resetSettings: () => {
+      setProvider('auto');
       setBotId('');
+      lastMeta = '';
       showSettings = false;
       if (typeof toast === 'function') toast(ct('savedSet'));
       renderChat();
