@@ -192,7 +192,12 @@ ${line(1, 'D', 'Line capacity', caps.line, 'DC2626', 22225)}${hasTgt ? line(2, '
     s1.put(0, 1, { s: ST.title, v: `LINE CAPACITY STUDY\nBảng nghiên cứu năng lực chuyền\nMã hàng/ Style: ${h.style}` });
     s1.merges.push('A1:J5');
     const effTxt = (num(R.lineEfficiency) * 100).toFixed(1), capTxt = Math.round(num(R.lineCapacity));
-    s1.put(0, 6, { s: ST.title, v: `Line: ${h.line}${h.pu ? ' (' + h.pu + ')' : ''}\nNgày: ${dmy(date)}\nHiệu suất (%): ${effTxt}%\nSL/giờ/chuyền (chiếc): ${capTxt} pcs /h` });
+    const nRows = Math.max(W.length, 24), first = 8, last = first + nRows - 1, tot = last + 1;
+    const q = x => '"' + String(x).replace(/"/g, '""') + '"';
+    // live header: efficiency and line capacity are recalculated from the table, so edits to times / workers update them
+    const capF = nOps ? `ROUND(MIN($N$8:$N$${7 + nOps}),0)` : '0';
+    const headF = `${q(`Line: ${h.line}${h.pu ? ' (' + h.pu + ')' : ''}\nNgày: ${dmy(date)}\nHiệu suất (%): `)}&TEXT(H${tot}*100,"0.0")&"%"&CHAR(10)&${q('SL/giờ/chuyền (chiếc): ')}&${capF}&" pcs /h"`;
+    s1.put(0, 6, { s: ST.title, f: headF, v: `Line: ${h.line}${h.pu ? ' (' + h.pu + ')' : ''}\nNgày: ${dmy(date)}\nHiệu suất (%): ${effTxt}%\nSL/giờ/chuyền (chiếc): ${capTxt} pcs /h` });
     s1.put(1, 6, { s: ST.box }); s1.merges.push('A6:B6');
     s1.put(2, 6, { s: ST.hdr }); s1.put(3, 6, { s: ST.box }); s1.put(4, 6, { s: ST.box }); s1.merges.push('C6:E6');
     s1.put(5, 6, { s: ST.sBy, v: 'Studied by:\nNgười làm: ' });
@@ -204,7 +209,6 @@ ${line(1, 'D', 'Line capacity', caps.line, 'DC2626', 22225)}${hasTgt ? line(2, '
     heads.forEach((t, c) => s1.put(c, 7, { s: ST.hdr, v: t }));
     s1.put(9, 7, { s: ST.jHdr, v: 'Thực tế' });
     s1.put(10, 7, { s: ST.hdr, v: 'Op' }); s1.put(11, 7, { s: ST.hdr, v: 'SAM' });
-    const nRows = Math.max(W.length, 24), first = 8, last = first + nRows - 1, tot = last + 1;
     let sumB = 0, sumF = 0;
     for (let i = 0; i < nRows; i++) {
       const r = first + i, w = W[i], rw = raw[i] || {};
@@ -226,6 +230,13 @@ ${line(1, 'D', 'Line capacity', caps.line, 'DC2626', 22225)}${hasTgt ? line(2, '
       sumB += num(w.sam); sumF += mins;
     }
     for (let i = 0; i < nOps; i++) { s1.put(10, 8 + i, { s: ST.lookK, v: ops[i].no }); s1.put(11, 8 + i, { s: ST.lookL, v: ops[i].sam }); }
+    // helper columns (outside the form): M = pieces/hr each row really gives (a person on several rows shares her hour), N = capacity of each operation
+    s1.put(12, 7, { s: ST.hdr, v: 'Rate/h' }); s1.put(13, 7, { s: ST.hdr, v: 'Op capacity /h' });
+    const pm = {}; W.forEach(w => { const k = String(w.emp || w.name || ''); pm[k] = (pm[k] || 0) + (num(w.sec) / 60 * (1 + num(w.allow))); });
+    for (let i = 0; i < nRows; i++) { const r = first + i, w = W[i], k = w ? String(w.emp || w.name || '') : '';
+      s1.put(12, r, { s: ST.lookL, f: `IF(N(F${r})=0,0,60/IF(C${r}="",F${r},SUMIF($C$${first}:$C$${last},C${r},$F$${first}:$F$${last})))`, v: w && pm[k] ? 60 / pm[k] : 0 }); }
+    for (let i = 0; i < nOps; i++) { const r = 8 + i, o = ops[i].no;
+      s1.put(13, r, { s: ST.lookL, f: `IF(SUMPRODUCT(--ISNUMBER(SEARCH("+"&K${r}&"+","+"&$A$${first}:$A$${last}&"+")),$M$${first}:$M$${last})=0,"",SUMPRODUCT(--ISNUMBER(SEARCH("+"&K${r}&"+","+"&$A$${first}:$A$${last}&"+")),$M$${first}:$M$${last}))`, v: (R.opCap || {})[o] ? num(R.opCap[o]) : '' }); }
     s1.put(0, tot, { s: ST.totLabel, v: 'Total' });
     s1.put(1, tot, { s: ST.totSam, f: `SUM(B${first}:B${last})`, v: sumB });
     [2, 3, 4, 6, 9].forEach(c => s1.put(c, tot, { s: ST.totBlank }));
@@ -238,7 +249,7 @@ ${line(1, 'D', 'Line capacity', caps.line, 'DC2626', 22225)}${hasTgt ? line(2, '
     const chTop = tot + 2, chRows = 12;            // chart rows on the capacity sheet (one blank row after Total)
     for (let r = tot + 1; r < chTop + chRows; r++) { s1.put(0, r, {}); s1.heights[r] = 72.75; }
     const cf1 = `<conditionalFormatting sqref="H${first}:H${first + Math.max(W.length, 1) - 1}"><cfRule type="cellIs" dxfId="0" priority="1" operator="lessThan"><formula>0.5</formula></cfRule></conditionalFormatting>`;
-    const sheet1 = s1.xml({ cols: [46.140625, 41.28515625, 38, 81.140625, 32.28515625, 33.140625, 53, 35.5703125, 38, 119.85546875, 27.3, 35.3],
+    const sheet1 = s1.xml({ cols: [46.140625, 41.28515625, 38, 81.140625, 32.28515625, 33.140625, 53, 35.5703125, 38, 119.85546875, 27.3, 35.3, 30, 30],
       tab: 'FFFFFF00', zoom: 30, defH: 46.5, orient: 'portrait', fitH: 1, selected: true, zeroMargins: true, cf: cf1,
       footer: '&amp;R&amp;"Arial,Bold"&amp;10P-IED-001-F008' });
 

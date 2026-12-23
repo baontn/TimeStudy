@@ -1,10 +1,19 @@
 // ===== TIME STUDY ENGINE (works in browser and Node) =====
-// Allowance by machine type (VieKind). Empty for now: everything uses the default.
-const ALLOWANCE = {};
+// Allowance by machine code (from the factory sheet "MC Allow": factor 1.18 = 18% allowance). Machine codes not listed use DEFAULT_ALLOWANCE.
+const ALLOWANCE = {
+  '1ZZH':0.18, '1ZZL':0.18, '1ZZC':0.18, '1ZZM':0.18, '1ZZF':0.18, 'TZZM':0.25, '3ZZH':0.18, '3ZZM':0.18, 'BTSM':0.15, 'BSTM':0.15, 'BT2M':0.18,
+  'BT1M':0.18, 'BTCM':0.18, 'AMS':0.18, '1CSM':0.17, '2CSM':0.17, '2CSC':0.17, '3CSM':0.17, '2OLM':0.15, '3OLM':0.15, '3OLB':0.15, '4OLM':0.15,
+  '4OLB':0.15, 'SNLB':0.18, 'AOCM':0.17, '1SGM':0.18, '1SLM':0.18, '2SLM':0.23, 'CRKM':0.15, 'CTCM':0.15, 'SFAM':0.15, 'SFHM':0.15, 'RDRM':0.15,
+  'RDHM':0.15, 'SFSM':0.15, 'USCM':0.17, 'PFMC':0.15, 'USFM':0.17, 'CHSG':0.15, 'HMCM':0.15, 'CHPM':0.17, 'SAIB':0.15, 'SAIW':0.15, 'SCTM':0.15,
+  'MANUAL':0.17, 'MNHD':0.17, '3OLE':0.15, 'BKMC':0.17, 'COCT':0.17, 'CSKM':0.17, 'CFSM':0.17, 'PPMC':0.17, 'CLCM':0.17, 'BTPC':0.15, 'DECT':0.15,
+  'SDEC':0.15, 'MKPT':0.15, 'HSMC':0.15, 'RLFM':0.15, 'SPMC':0.15, 'SPMC-1':0.15, 'TFLM':0.15, 'WDMC':0.15, 'EMBM':0.15, 'MMDM':0.18, 'GFIR':0.17,
+  'GHGM':0.15, '1SLC':0.18, '1SLA':0.18
+};
 const DEFAULT_ALLOWANCE = 0.13;
 
 function allowanceFor(machine, table = ALLOWANCE) {
-  return (machine && table[machine] !== undefined) ? table[machine] : DEFAULT_ALLOWANCE;
+  const k = String(machine || '').trim().toUpperCase();                     // codes are matched ignoring case and spaces
+  return (k && table[k] !== undefined) ? table[k] : DEFAULT_ALLOWANCE;
 }
 
 function mean(arr) {
