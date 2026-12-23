@@ -225,7 +225,7 @@ const T = {
   chartTitle:'Line balance: capacity per operation (pcs/hr)',lgBn:'Bottleneck',lgOp:'Operation',lgTgt:'Target',lgCap:'Line capacity',
   dataFrom:'Data',sampleData:'SAMPLE data. Tap Load data file.',loadData:'Load data file',badFile:'This file is not a valid data file.',noShare:'This phone cannot open the share menu, so the file was downloaded instead.',exported:'sent',
   styleMissing:'Style not found in the synced data',selEmp:'Select employee',noEmp:'No employees found for this line',empCount:'employees on this line',
-  selOps:'Tap the operation number(s) this operator does',sam:'SAM',machine:'Machine',allow:'allowance',totalSam:'Total SAM',samOrig:'original',samEdited:'SAM edited',
+  selOps:'Tap the operation number(s) this operator does',sam:'SAM',machine:'Machine',totalSam:'Total SAM',samOrig:'original',samEdited:'SAM edited',
   add:'Add operator to study',addNeed:'Select an employee and at least one operation',
   start:'Start',piece:'Piece done',stop:'Stop',undo:'Undo',del:'Delete',
   avg:'Avg time (s)',pcsHr:'pcs/hr',effp:'Efficiency',
@@ -261,7 +261,7 @@ const T = {
   chartTitle:'Cân bằng chuyền: năng lực từng công đoạn (cái/giờ)',lgBn:'Nút cổ chai',lgOp:'Công đoạn',lgTgt:'Mục tiêu',lgCap:'Năng lực chuyền',
   dataFrom:'Dữ liệu',sampleData:'Dữ liệu MẪU. Bấm Tải tệp dữ liệu.',loadData:'Tải tệp dữ liệu',badFile:'Tệp dữ liệu không hợp lệ.',noShare:'Điện thoại không mở được menu chia sẻ nên tệp đã được tải xuống.',exported:'đã gửi',
   styleMissing:'Không tìm thấy mã hàng trong dữ liệu',selEmp:'Chọn công nhân',noEmp:'Không có công nhân cho chuyền này',empCount:'công nhân trong chuyền',
-  selOps:'Chọn số công đoạn công nhân này làm',sam:'SAM',machine:'Máy',allow:'phụ cấp',totalSam:'Tổng SAM',samOrig:'gốc',samEdited:'SAM đã sửa',
+  selOps:'Chọn số công đoạn công nhân này làm',sam:'SAM',machine:'Máy',totalSam:'Tổng SAM',samOrig:'gốc',samEdited:'SAM đã sửa',
   add:'Thêm công nhân vào nghiên cứu',addNeed:'Chọn công nhân và ít nhất một công đoạn',
   start:'Bắt đầu',piece:'Xong 1 cái',stop:'Dừng',undo:'Hoàn tác',del:'Xóa',
   avg:'TB (giây)',pcsHr:'cái/giờ',effp:'Hiệu suất',
@@ -718,7 +718,7 @@ function updateCards() {
         <td><button class="sec small" onclick="setLapN(${i},${k},-1)">−</button> ${l.n} <button class="sec small" onclick="setLapN(${i},${k},1)">+</button></td><td>${f(l.sec / l.n)}</td>
         <td><button class="sec small" onclick="toggleCycle(${i},${k})">${r.skip.includes(k) ? '↺' : '✕'}</button></td></tr>`).join('') + `</table><div class="muted" style="font-size:12px">${t('cyclesHint')}</div>` : '';
     return `<div class="card${done ? ' done' : ''}${running ? ' run' : ''}" id="card${i}">${head} &nbsp; ${t('opn')} <b>${esc(r.opText)}</b>${nmH} ${progress}
-      ${samEditor(c.ops, c.sam)}<div class="muted">${t('machine')}: ${esc(machines.join(', ') || '-')}${machines.length ? ' · ' + t('allow') + ' ' + machines.map(m => Math.round(allowanceFor(m) * 100) + '%').join(', ') : ''}</div>${prev}${odd}
+      ${samEditor(c.ops, c.sam)}<div class="muted">${t('machine')}: ${esc(machines.join(', ') || '-')}</div>${prev}${odd}
       <div class="time" id="tm${i}">${fmtT(el - r.lapAt)}</div><div class="muted" style="text-align:center">${t('total')} <span id="tt${i}">${fmtT(el)}</span></div>
       ${tabs}<div class="row">${left}${right}</div>
       <div class="row stp" style="margin-top:6px"><div><b>${t('partsLbl')}</b>${(() => { const dp = partsFromData(r.opText); return dp > 1 && dp === c.parts ? `<br><small class="muted">${tf('partsFromName', { x: '*' + dp })}</small>` : ''; })()}</div><button class="sec small" onclick="setParts(${i},-1)">−</button><b class="stv">${c.parts}</b><button class="sec small" onclick="setParts(${i},1)">+</button></div>
