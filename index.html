@@ -1037,7 +1037,7 @@ function viewDetail() {
       <div class="muted">${nameOfType(h.type)}${Number(h.manpower) ? ' · ' + t('manpower').replace(' (optional)', '').replace(' (tùy chọn)', '') + ': ' + esc(h.manpower) : ''}</div>
       ${h.note ? `<div>📝 ${esc(h.note)}</div>` : ''}${own ? '' : `<div class="muted">${t('readOnly')}</div>`}</div>`
     + rvCard + (q.issues.length ? qualityHtml(q) : '')
-    + ((h.opsSnap || []).some(o => o.samOrig != null) ? `<div class="card q-check">✎ ${t('samEdited')}: ${(h.opsSnap || []).filter(o => o.samOrig != null).map(o => `${t('opn')} ${o.no}: ${f(o.samOrig, 4)} → <b>${f(o.sam, 4)}</b>`).join(' · ')}</div>` : '')
+    + (!ro && (h.opsSnap || []).some(o => o.samOrig != null) ? `<div class="card q-check">✎ ${t('samEdited')}: ${(h.opsSnap || []).filter(o => o.samOrig != null).map(o => `${t('opn')} ${o.no}: ${f(o.samOrig, 4)} → <b>${f(o.sam, 4)}</b>`).join(' · ')}</div>` : '')
     + (own && (h.pending || []).length ? `<div class="card q-check">⏳ ${esc(tf('unKept', { n: h.pending.length, list: h.pending.map(p => `${p.name} (${t('opn')} ${p.opText}, ${fmtT(p.ms)})`).join(', ') }))}</div>` : '')
     + (own ? `<button onclick="editStudy('${h.id}')">${t('editStudy')}</button>
               <button onclick="emailReport('${h.id}')">${t('emailMe')}${S.me ? ' → ' + esc(S.me.email) : ''}</button>` : '')
