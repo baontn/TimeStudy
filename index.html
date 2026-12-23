@@ -290,7 +290,7 @@ const T = {
 // =====================================================================
 // STATE
 // =====================================================================
-const APP_VER = '4.5';                         // bump together with VERSION in sw.js on every release
+const APP_VER = '4.6';                         // bump together with VERSION in sw.js on every release
 let BUILD = '';                                // cache number of the copy this phone really runs (ts-v49 -> 49), read from the service worker's cache
 function showVer() { const el = document.getElementById('author'); if (el) el.textContent = 'By Max Bao · v' + APP_VER + (BUILD ? ' · build ' + BUILD : ''); }
 showVer();
