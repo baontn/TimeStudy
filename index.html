@@ -290,7 +290,7 @@ const T = {
 // =====================================================================
 // STATE
 // =====================================================================
-const APP_VER = '4.8';                         // bump together with VERSION in sw.js on every release
+const APP_VER = '4.9';                         // bump together with VERSION in sw.js on every release
 let BUILD = '';                                // cache number of the copy this phone really runs (ts-v49 -> 49), read from the service worker's cache
 function showVer() { const el = document.getElementById('author'); if (el) el.textContent = 'By Max Bao · v' + APP_VER + (BUILD ? ' · build ' + BUILD : ''); }
 showVer();
@@ -315,7 +315,7 @@ try {
   S.delPending = Array.isArray(S.delPending) ? S.delPending : [];
   S.best = Object.assign({ style:'', op:'', min:3 }, S.best || {});
   S.lib = Object.assign({ pu:'', line:'', style:'', period:'30', all:false }, S.lib || {});
-  { const vw = new URLSearchParams(location.search).get('view'); if (vw === 'production') S.prod = true; else if (vw === 'ie') S.prod = false; }     // bookmark ?view=production for a view-only phone / office PC
+  delete S.prod;                                 // Production view is strictly controlled by the logged-in Production role
   H = JSON.parse(localStorage.getItem('ts_hist') || '[]');
   const old = JSON.parse(localStorage.getItem('ts') || 'null');            // migrate version 0.2 data
   if (old) { H = (old.history || []).map(x => ({ ...x, id:String(x.id) })); delete old.history;
@@ -345,11 +345,12 @@ const fmtDay = iso => new Date(iso).toLocaleDateString(S.lang === 'vi' ? 'vi-VN'
 const fmtWhen = ms => { const d = new Date(ms), hm = d.toTimeString().slice(0, 5);          // modified: time today, date + time otherwise
   return d.toDateString() === new Date().toDateString() ? hm : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hm; };
 const isSup = () => !!(S.supMode || (S.me && S.me.role === 'supervisor'));
-const isProd = () => !!((S.me && S.me.role === 'production') || S.prod);        // production team: view only
+const isProd = () => !!(S.me && String(S.me.role || '').trim().toLowerCase() === 'production');   // strictly Production role only
 const PROD_SCREENS = ['home', 'lib', 'detail', 'pdf', 'best', 'pbi'];
 const findStudy = id => H.find(x => x.id === id) || TEAM.find(x => x.id === id);
 function go(s, id, from) {
   if (isProd() && !PROD_SCREENS.includes(s)) s = 'home';                 // production sees results only: no new study, history, dashboard
+  if (!isProd() && s === 'lib') s = 'home';                              // only Production role has Production view
   if (s === 'sup' || s === 'best' || s === 'lib') setTimeout(refreshNow, 0);           // pull the other IE officers' studies
   if (s === 'detail') detailBack = from || (screen === 'sup' ? 'sup' : 'history');
   screen = s; detailId = id ?? null; render();
