@@ -290,7 +290,7 @@ const T = {
 // =====================================================================
 // STATE
 // =====================================================================
-const APP_VER = '4.9';                         // bump together with VERSION in sw.js on every release
+const APP_VER = '4.10';                        // bump together with VERSION in sw.js on every release
 let BUILD = '';                                // cache number of the copy this phone really runs (ts-v49 -> 49), read from the service worker's cache
 function showVer() { const el = document.getElementById('author'); if (el) el.textContent = 'By Max Bao · v' + APP_VER + (BUILD ? ' · build ' + BUILD : ''); }
 showVer();
@@ -980,7 +980,7 @@ function viewHomeProd() {
     <button class="home sec" onclick="go('best')">${t('bestBtn')}</button>
     ${POWER_BI_URL ? `<button class="home sec" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
     <div class="muted">${who}</div>
-    ${API_URL && S.me ? `<div class="muted">${t('teamLoaded')}: <b>${TEAM.length}</b> <button class="sec small" onclick="refreshNow()">${t('refresh')}</button></div>` : ''}
+    ${API_URL && S.me ? `<div class="muted">${t('teamLoaded')}: <b>${TEAM.length}</b> <button class="sec small" onclick="refreshNow(true)">${t('refresh')}</button></div>` : ''}
     <a class="guide" href="huong-dan/" target="_blank" rel="noopener">📘 ${t('guide')}</a>
     <div class="muted">${DATA_INFO.src === 'sample' ? `<span class="warn">${t('sampleData')}</span>` : `${t('dataFrom')}: ${esc(DATA_INFO.generated)}`}</div>`;
 }
@@ -1001,7 +1001,7 @@ function viewLib() {
       <input id="libStyle" list="libStyles" placeholder="${t('libSearch')}" value="${esc(f2.style)}" oninput="setLibStyle(this.value)" autocomplete="off">
       <datalist id="libStyles">${[...new Set(all.map(x => x.style).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist>
       <div class="row" style="margin-top:6px"><button class="${f2.all ? 'sec' : ''} small" onclick="setLib('all',false)">${t('libLatest')}</button><button class="${f2.all ? '' : 'sec'} small" onclick="setLib('all',true)">${t('libAll')}</button>
-      <button class="sec small" onclick="refreshNow()">${t('refresh')}</button></div></div>`;
+      <button class="sec small" onclick="refreshNow(true)">${t('refresh')}</button></div></div>`;
   if (!all.length) return h + `<div class="card">${t('noTeam')}</div>`;
   let list = AN.filterStudies(all, { from: AN.periodFrom(f2.period), touched: f2.period === 'today', pu: f2.pu, puOf, line: f2.line, style: f2.style });
   list = f2.all ? list.slice().sort((a, b) => AN.when(b) - AN.when(a)) : AN.latestPerLine(list).sort((a, b) => String(a.line).localeCompare(String(b.line), undefined, { numeric: true, sensitivity: 'base' }));
@@ -1168,15 +1168,15 @@ function showResult(r, tgt, raw, mp, snap) {
 // =====================================================================
 // SUPERVISOR: load the studies of all IE officers, dashboard, reports
 // =====================================================================
-const allStudies = () => { const m = new Map(); [...TEAM, ...H].forEach(s => { const c = m.get(s.id); if (!c || AN.when(s) >= AN.when(c)) m.set(s.id, s); }); return [...m.values()]; };
+const allStudies = () => { const m = new Map(); [...TEAM, ...H].forEach(s => { const id = String(s.id), c = m.get(id); if (!c || AN.when(s) >= AN.when(c)) m.set(id, s); }); return [...m.values()]; };
 const studyPU = x => x.pu || puOf(x.line);
 const setOf = () => ({ eff: (Number(S.sup.eff) || 55) / 100, bal: (Number(S.sup.bal) || 70) / 100 });
-async function pullTeam() {                  // studies of all IE officers + supervisor reviews, straight from the server
+async function pullTeam(full) {              // studies of all IE officers + supervisor reviews, straight from the server
   if (!S.me || !API_URL) return;
-  const r = await api('list', { since: TEAM.length ? (S.since || 0) : 0 });
+  const r = await api('list', { since: (!full && TEAM.length) ? (S.since || 0) : 0 });
   const pendingDel = new Set((S.delPending || []).map(String));
-  const m = new Map(TEAM.map(x => [String(x.id), x]));
-  r.studies.forEach(x => {
+  const m = new Map(full ? [] : TEAM.map(x => [String(x.id), x]));
+  (r.studies || []).forEach(x => {
     const id = String(x.id);
     if (pendingDel.has(id)) return;
     const c = m.get(id);
@@ -1193,11 +1193,11 @@ async function pullTeam() {                  // studies of all IE officers + sup
   TEAM = [...m.values()].map(upgradeCalc); REV = r.reviews || {}; S.since = r.maxReceived || S.since || 0; save();
   try { await kv.set('team', TEAM); await kv.set('reviews', REV); } catch (e) {}
 }
-async function refreshNow() {
+async function refreshNow(full) {
   if (!API_URL || !S.me) return;
   if (!navigator.onLine) { toast(t('offline')); return; }
-  try { await pullTeam(); } catch (e) { toast(e.message); }
-  if (screen === 'sup' || screen === 'best' || screen === 'lib') render();
+  try { await pullTeam(!!full); } catch (e) { toast(e.message); }
+  if (['home', 'sup', 'best', 'lib'].includes(screen)) render();
 }
 function setSup(k, v) { S.sup[k] = v; if (k === 'pu') S.sup.line = ''; save(); render(); }
 let styleTimer = null;
@@ -1246,7 +1246,7 @@ function viewSup() {
   const types = `<option value="">${t('allTypes')}</option>` + TYPES3.map(v => `<option value="${v}" ${f2.type === v ? 'selected' : ''}>${t('ty_' + v)}</option>`).join('');
   let h = `<div class="card"><div class="row" style="align-items:center;flex-wrap:wrap"><div>${t('teamLoaded')}: <b>${TEAM.length}</b></div>
       ${POWER_BI_URL ? `<button class="sec small" onclick="go('pbi')">${t('pbiBtn')}</button>` : ''}
-      <button class="small" onclick="refreshNow()">${t('refresh')}</button></div></div>`;
+      <button class="small" onclick="refreshNow(true)">${t('refresh')}</button></div></div>`;
   if (!all.length) return h + `<div class="card">${t('noTeam')}</div>`;
   h += `<div class="card"><div class="filters">${sel('period', periods)}${sel('pu', opt(pusAll, f2.pu, t('allPU')))}${sel('line', opt(lines, f2.line, t('allLines')))}${sel('ie', opt(ies, f2.ie, t('allIE')))}${sel('type', types)}<input id="supStyle" type="search" list="supStyles" placeholder="${t('searchStyle')}" value="${esc(f2.style || '')}" oninput="setSupStyle(this.value)" autocomplete="off" style="margin:0"></div>
       <datalist id="supStyles">${[...new Set(all.map(s => s.style).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('')}</datalist>
@@ -1354,11 +1354,20 @@ async function doLogin() {
   $('lgErr').textContent = ''; S.me = { email }; S.pin = pin;
   try {
     const r = await api('login'); S.me = r.user;
+    if (!keep.me || keep.me.email !== S.me.email || keep.me.role !== S.me.role) {
+      S.since = 0; TEAM = []; REV = {};
+      kv.set('team', []).catch(() => {}); kv.set('reviews', {}).catch(() => {});
+    }
     if (!S.ie.trim()) S.ie = S.me.name;
     save(); closeModal(); render(); syncAll(true);
   } catch (e) { S.me = keep.me; S.pin = keep.pin; $('lgErr').textContent = t('loginFail') + ' ' + e.message; }
 }
-function logout() { if (!confirm(t('sure'))) return; S.me = null; S.pin = ''; save(); render(); openLogin(); }
+function logout() {
+  if (!confirm(t('sure'))) return;
+  S.me = null; S.pin = ''; S.since = 0; TEAM = []; REV = {};
+  kv.set('team', []).catch(() => {}); kv.set('reviews', {}).catch(() => {});
+  save(); render(); openLogin();
+}
 function toast(msg) {
   const old = $('toast'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'toast'; d.textContent = msg; document.body.appendChild(d);
@@ -1401,11 +1410,17 @@ async function syncAll(manual) {
   if (SYNCING || !API_URL || !S.me) return;
   if (!navigator.onLine) { if (manual) toast(t('offline')); return; }
   SYNCING = true;
-  try { await syncMaster(); await pushPending(); await pullTeam(); if (manual) toast(t('syncOk')); }
-  catch (e) {
+  const errs = [];
+  const step = async fn => { try { await fn(); } catch (e) { if (/Wrong email or PIN/.test(e.message)) throw e; errs.push(e.message); } };
+  try {
+    await step(syncMaster);
+    if (!isProd()) await step(pushPending);
+    await step(() => pullTeam(!!manual));
+    if (manual) toast(errs.length ? errs.join('\n') : t('syncOk'));
+  } catch (e) {
     if (/Wrong email or PIN/.test(e.message)) { S.pin = ''; save(); openLogin(e.message); }
     else if (manual) toast(e.message);
-  } finally { SYNCING = false; if (['home', 'history', 'sup'].includes(screen)) render(); }
+  } finally { SYNCING = false; if (['home', 'history', 'sup', 'best', 'lib'].includes(screen)) render(); }
 }
 async function emailReport(id) {              // one tap: save the study on the server and e-mail the Excel report to the logged-in user
   const h = H.find(x => x.id === id); if (!h) return;

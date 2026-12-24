@@ -20,7 +20,7 @@ function normRole_(v) {
 }
 
 // Add the names of every read-only action your doPost() has. Anything NOT listed is blocked for production.
-var PRODUCTION_ALLOWED_ = ['login', 'pull', 'team', 'list', 'get', 'studies', 'reviews', 'chat'];
+var PRODUCTION_ALLOWED_ = ['login', 'master', 'pull', 'team', 'list', 'get', 'studies', 'reviews', 'chat'];
 
 function guardRole_(user, action) {
   if (!user || normRole_(user.role) !== 'production') return null;
