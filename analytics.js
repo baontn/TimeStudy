@@ -114,7 +114,7 @@
   function filterStudies(list, f) {
     f = f || {};
     const puOf = f.puOf || (() => '');
-    return list.filter(s => (!f.from || at(s) >= f.from || (f.touched && when(s) >= f.from)) && (!f.pu || (s.pu || puOf(s.line)) === f.pu) && (!f.line || s.line === f.line) && (!f.ie || s.ie === f.ie) && (!f.type || (s.type || 'new') === f.type)
+    return list.filter(s => (!f.from || at(s) >= f.from || (f.touched && when(s) >= f.from)) && (!f.pu || (s.pu || puOf(s.line)) === f.pu) && (!f.line || s.line === f.line) && (!f.lineLike || String(s.line || '').toLowerCase().includes(String(f.lineLike).trim().toLowerCase())) && (!f.ie || s.ie === f.ie) && (!f.type || (s.type || 'new') === f.type)
       && (!f.style || String(s.style || '').toLowerCase().includes(String(f.style).trim().toLowerCase())));
   }
   function latestPerLine(list) {
