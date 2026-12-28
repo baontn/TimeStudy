@@ -24,6 +24,21 @@
     if (out.length > maxLines) { out.length = maxLines; out[maxLines - 1] = fit(g, out[maxLines - 1] + '…', w); }
     return out.map(l => fit(g, l, w));
   }
+  function wrapAll(g, text, w, byPlus) {       // wrap without ever cutting text: break at spaces (or after '+'), split a single long word by characters
+    const toks = byPlus ? String(text == null ? '' : text).match(/[^+]+\+?|\+/g) || [] : String(text == null ? '' : text).split(/\s+/).filter(Boolean), sep = byPlus ? '' : ' ';
+    const out = []; let cur = '';
+    toks.forEach(tok => {
+      while (g.measureText(tok).width > w && tok.length > 1) {          // token alone is too wide: fill the line with its first characters
+        let k = tok.length - 1; while (k > 1 && g.measureText(tok.slice(0, k)).width > w) k--;
+        if (cur) { out.push(cur); cur = ''; }
+        out.push(tok.slice(0, k)); tok = tok.slice(k);
+      }
+      const t = cur ? cur + sep + tok : tok;
+      if (g.measureText(t).width <= w || !cur) cur = t; else { out.push(cur); cur = tok; }
+    });
+    if (cur) out.push(cur);
+    return out.length ? out : [''];
+  }
   const newPage = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle'; return { c, g }; };
   function text(g, s, x, y, o) { o = o || {}; g.font = `${o.b ? 'bold ' : ''}${o.size || 22}px ${FONT}`; g.fillStyle = o.color || INK; g.textAlign = o.align || 'left'; g.fillText(s, x, y); }
   function box(g, x, y, w, h, fill) { if (fill) { g.fillStyle = fill; g.fillRect(x, y, w, h); } g.strokeStyle = LINE; g.lineWidth = 2; g.strokeRect(x, y, w, h); }
@@ -40,8 +55,10 @@
       ['Efficiency / Hiệu suất', eff + '%', ''], ['Capacity / Năng lực', cap + ' pcs/h', tgt ? `Target / Mục tiêu: ${tgt} pcs/h` : ''],
       ['Studied by / Người làm', h.ie || '', '']];
     info.forEach((it, i) => { box(g, x, y, cell[i], hh); g.font = `bold 32px ${FONT}`;
-      text(g, it[0], x + 14, y + 26, { size: 19, color: '#444' }); text(g, fit(g, it[1], cell[i] - 28), x + 14, y + 72, { b: 1, size: 32 });
-      if (it[2]) { g.font = `20px ${FONT}`; text(g, fit(g, it[2], cell[i] - 28), x + 14, y + 108, { size: 20, color: GREEN }); } x += cell[i]; });
+      text(g, it[0], x + 14, y + 26, { size: 19, color: '#444' }); g.font = `bold 32px ${FONT}`; let vl = wrapAll(g, it[1], cell[i] - 28), vs = 32;
+      if (vl.length > 1) { vs = 24; g.font = `bold 24px ${FONT}`; vl = wrapAll(g, it[1], cell[i] - 28); }
+      vl.slice(0, 3).forEach((l, n) => text(g, l, x + 14, y + (vl.length > 1 ? 54 : 72) + n * 26, { b: 1, size: vs }));
+      if (it[2]) { g.font = `20px ${FONT}`; text(g, fit(g, it[2], cell[i] - 28), x + 14, y + 118, { size: 20, color: GREEN }); } x += cell[i]; });
     return y + hh + 18;
   }
   function tableHead(g, y) {
@@ -74,21 +91,24 @@
     const order = W0.map((w, i) => i).sort((a, b) => { const x = seq(W0[a]), y = seq(W0[b]); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a - b; });
     const list = [];
     let cur = newPage(), y = header(cur.g, h, R, logo); y = tableHead(cur.g, y); list.push(cur);
-    const rowH = 46, limit = H - M - 60;
+    const rowH = 46, limit = H - M - 60, probe = newPage().g;
     let sumB = 0, sumF = 0;
     order.forEach((i, idx) => {
       const w = W0[i], rw = raw0[i] || {};
-      if (y + rowH * (idx === order.length - 1 ? 2 : 1) > limit) { cur = newPage(); list.push(cur); y = M; y = tableHead(cur.g, y); }
-      const g = cur.g, sec = num(w.sec), mins = sec / 60 * (1 + num(w.allow)), eff = mins ? num(w.sam) / mins : 0;
+      const sec = num(w.sec), mins = sec / 60 * (1 + num(w.allow)), eff = mins ? num(w.sam) / mins : 0;
       const pb = w.partSec && w.partSec.length > 1 ? w.partSec.map((v, k) => `${(w.pnames || [])[k] || 'CT' + (k + 1)} ${num(v).toFixed(1)}s`).join(' + ') : '';
-      const vals = [String(w.opText), num(w.sam).toFixed(4), String(w.emp || ''), String(w.name || ''), sec.toFixed(2), mins.toFixed(3), mins ? (60 / mins).toFixed(1) : '', mins ? (eff * 100).toFixed(1) + '%' : '', '', [pb, rw.remark || w.remark || ''].filter(Boolean).join(' ')];
-      let x = M;
-      COLS.forEach((c, k) => { box(g, x, y, c[2], rowH); g.save(); g.beginPath(); g.rect(x + 2, y, c[2] - 4, rowH); g.clip();
-        const left = k === 3 || k === 9, small = k === 9; g.font = `${small ? 15 : 21}px ${FONT}`;
-        const lines = small ? wrap(g, vals[k], c[2] - 12, 2) : [fit(g, vals[k], c[2] - 12)];
-        lines.forEach((l, n) => text(g, l, left ? x + 7 : x + c[2] / 2, y + rowH / 2 + (n - (lines.length - 1) / 2) * 19, { size: small ? 15 : 21, align: left ? 'left' : 'center', b: k === 0, color: k === 7 && mins && eff < 0.5 ? RED : INK }));
-        g.restore(); x += c[2]; });
-      sumB += num(w.sam); sumF += mins; y += rowH;
+      const vals = [String(w.opText), num(w.sam).toFixed(4), String(w.emp || ''), String(w.name || ''), sec.toFixed(2), mins.toFixed(3), mins ? (60 / mins).toFixed(1) : '', mins ? (eff * 100).toFixed(1) + '%' : '', '', [pb, rw.remark || w.remark || ''].filter(Boolean).join('; ')];
+      // every cell wraps (nothing is cut with ...): the row grows to the cell with most lines
+      const cells = COLS.map((c, k) => { const small = k === 9, lh = small ? 19 : 25; probe.font = `${k === 0 ? 'bold ' : ''}${small ? 15 : 21}px ${FONT}`;
+        return { lines: wrapAll(probe, vals[k], c[2] - 14, k === 0), lh }; });
+      const hRow = Math.max(rowH, Math.max(...cells.map(c => c.lines.length * c.lh)) + 16);
+      if (y + hRow + (idx === order.length - 1 ? rowH : 0) > limit) { cur = newPage(); list.push(cur); y = M; y = tableHead(cur.g, y); }
+      const g = cur.g; let x = M;
+      COLS.forEach((c, k) => { box(g, x, y, c[2], hRow);
+        const left = k === 3 || k === 9, small = k === 9, cl = cells[k], top = y + hRow / 2 - (cl.lines.length - 1) * cl.lh / 2;
+        cl.lines.forEach((l, n) => text(g, l, left ? x + 7 : x + c[2] / 2, top + n * cl.lh, { size: small ? 15 : 21, align: left ? 'left' : 'center', b: k === 0, color: k === 7 && mins && eff < 0.5 ? RED : INK }));
+        x += c[2]; });
+      sumB += num(w.sam); sumF += mins; y += hRow;
     });
     if (y + rowH > limit) { cur = newPage(); list.push(cur); y = M; }
     const g = cur.g; let x = M;                  // Total row
