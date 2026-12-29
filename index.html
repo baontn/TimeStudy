@@ -180,6 +180,7 @@ function setData(d, src) {
   OPS = d.ops || {}; LM = {};
   (d.lineMap || []).forEach(x => { if (x.line && x.pu) LM[K(x.line)] = K(x.pu); });
   DATA_INFO = { src, generated:d.generated || '' };
+  if (src !== 'sample') setTimeout(() => { syncSamAll(); if (typeof render === 'function' && screen !== 'new') render(); }, 0);   // refresh saved studies with the new SAM
 }
 function useSample() {
   setData({ employees:SAMPLE_EMP, lineMap:[{ line:'G08', pu:'PU2' }], ops:{ 'PUM25-00054-1301H4': Object.keys(SAMPLE_SAM).map(n => ({ no:Number(n), code:'', sam:SAMPLE_SAM[n], machine:'SNLS' })) } }, 'sample');
@@ -301,7 +302,7 @@ const T = {
 // =====================================================================
 // STATE
 // =====================================================================
-const APP_VER = '4.15';                        // bump together with VERSION in sw.js on every release
+const APP_VER = '4.16';                        // bump together with VERSION in sw.js on every release
 let BUILD = '';                                // cache number of the copy this phone really runs (ts-v49 -> 49), read from the service worker's cache
 function showVer() { const el = document.getElementById('author'); if (el) el.textContent = 'By Max Bao · v' + APP_VER + (BUILD ? ' · build ' + BUILD : ''); }
 showVer();
@@ -333,7 +334,30 @@ try {
              Object.assign(S, old); localStorage.removeItem('ts'); saveDraft(); saveHist(); }
 } catch(e){}
 S.rows.forEach(normRow);
-function upgradeCalc(s) {                     // studies saved before the shared-time fix: recalculate only if a person was timed on 2+ separate operations
+// When the SAM (or machine) of an operation changes in the data, saved studies follow: the study keeps its own copy of every
+// operation (opsSnap), and that copy is refreshed from the data, then the result is recalculated. An operation whose SAM was
+// edited by hand in the study keeps the edited value (only its "original" is refreshed).
+function syncSam(s) {
+  try {
+    if (!s || !Array.isArray(s.raw) || !(s.opsSnap || []).length || !s.result || DATA_INFO.src === 'sample') return s;
+    const st = DB.findStyle(s.style); if (!st) return s;
+    const master = {}; (OPS[st] || []).forEach(o => master[o.no] = o);
+    let changed = false;
+    s.opsSnap.forEach(o => { const m = master[o.no]; if (!m || !(Number(m.sam) > 0)) return;
+      const cur = o.samOrig != null ? o.samOrig : o.sam;
+      if (Math.abs(Number(m.sam) - Number(cur)) > 1e-9) { if (o.samOrig != null) o.samOrig = Number(m.sam); else o.sam = Number(m.sam); changed = true; }
+      if (m.machine && m.machine !== o.machine) { o.machine = m.machine; changed = true; } });
+    if (!changed) return s;
+    const om = {}; s.opsSnap.forEach(o => om[o.no] = { sam: o.sam, machine: o.machine });
+    const R = s.result;
+    s.result = Object.assign(analyze(s.raw, om), { missingOps: R.missingOps || [], unknownOps: R.unknownOps || [] }); s.quality = AN.quality(s);
+    if (H.includes(s)) { s.sent = false; s.samSynced = true; }                  // my own study: send the corrected result to the server again
+  } catch (e) {}
+  return s;
+}
+function syncSamAll() { try { H.forEach(syncSam); TEAM = TEAM.map(syncSam); if (H.some(x => x.samSynced)) { H.forEach(x => delete x.samSynced); saveHist(); } } catch (e) {} }
+function upgradeCalc(s) {
+  s = syncSam(s);                     // studies saved before the shared-time fix: recalculate only if a person was timed on 2+ separate operations
   const R = s && s.result;
   if (!R || R.calc >= 2 || !Array.isArray(s.raw) || !(s.opsSnap || []).length) return s;
   const n = {}; s.raw.forEach(r => { if (r.opText) { const k = String(r.emp || r.name); n[k] = (n[k] || 0) + 1; } });
