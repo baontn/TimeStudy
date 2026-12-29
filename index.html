@@ -30,6 +30,13 @@ h3.fold{cursor:pointer;user-select:none}
 h3.fold .caret{display:inline-block;width:1em;color:#667}
 .card.folded > :not(h3){display:none}
 .card.folded > h3{margin-bottom:0}
+body.tet header{border-bottom:3px solid #c8161e;box-shadow:0 2px 0 #e8b923}
+.tetd{position:absolute;top:100%;pointer-events:none;display:none;line-height:0;white-space:nowrap}.tetd svg{vertical-align:top}
+body.tet .tetd{display:block}
+.tetd.l{left:4px}.tetd.r{right:4px}
+.tetd svg:not([viewBox^='-']){animation:tetsw 4s ease-in-out infinite;transform-origin:50% 0}.tetd.r svg{animation-delay:-2s}
+@keyframes tetsw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.tetd svg{animation:none!important}}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.sec{background:var(--panel);color:var(--text);border-color:var(--line)}
 button.sec:hover:not(:disabled){border-color:var(--accent);filter:none}
@@ -141,7 +148,7 @@ main.full{max-width:100%;padding:8px 12px 16px}
 .pbi-load.hide{opacity:0}
 </style></head>
 <body>
-<header><button id="back" onclick="goBack()">&larr;</button><img id="logo" src="logo.png" alt="" onerror="this.remove()"><b id="title"></b>
+<header><span class="tetd l" id="tetL"></span><span class="tetd r" id="tetR"></span><button id="back" onclick="goBack()">&larr;</button><img id="logo" src="logo.png" alt="" onerror="this.remove()"><b id="title"></b>
 <button id="aiChatBtn" onclick="TSChat.open()" title="TimeStudy AI Assistant">✨ AI</button>
 <select id="lang"><option value="en">EN</option><option value="vi">VI</option></select></header>
 <main id="app"></main>
@@ -294,7 +301,7 @@ const T = {
 // =====================================================================
 // STATE
 // =====================================================================
-const APP_VER = '4.14';                        // bump together with VERSION in sw.js on every release
+const APP_VER = '4.15';                        // bump together with VERSION in sw.js on every release
 let BUILD = '';                                // cache number of the copy this phone really runs (ts-v49 -> 49), read from the service worker's cache
 function showVer() { const el = document.getElementById('author'); if (el) el.textContent = 'By Max Bao · v' + APP_VER + (BUILD ? ' · build ' + BUILD : ''); }
 showVer();
@@ -893,6 +900,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 // =====================================================================
 function render() {
   const y = window.scrollY;
+  document.body.classList.toggle('tet', tetOn());
+  if (tetOn() && !$('tetL').firstChild) { $('tetL').innerHTML = TET_LANTERN + TET_BLOSSOM_S; $('tetR').innerHTML = TET_BLOSSOM_S + TET_LANTERN; }
   $('lang').value = S.lang;
   $('back').style.display = screen === 'home' ? 'none' : '';
   $('app').className = screen === 'sup' ? 'wide' : screen === 'pbi' ? 'full' : '';
@@ -1017,6 +1026,12 @@ function viewLib() {
       <br><small>${fmtDate(s.date)} · ${esc(s.ie || '')} · ${nameOfType(s.type)}</small>
       <div><span style="white-space:nowrap">${t('cap')}: <b>${f(R.lineCapacity, 0)}</b>${Number(s.target) ? ' / ' + esc(s.target) : ''}</span> &nbsp; <span style="white-space:nowrap">${t('eff')}: <b>${f((R.lineEfficiency || 0) * 100)}%</b></span>${b.ops.length ? ` &nbsp; <span style="white-space:nowrap">${t('bn')}: <b>${b.ops.join(', ')}</b></span>` : ''}</div></div>`; }).join('');
 }
+// ---- Tet (Lunar New Year) decoration: two lanterns hang from the header corners, small blossoms bottom left; automatic from mid December to the end of February ----
+const TET_FROM = new Date(2026, 11, 15), TET_TO = new Date(2027, 2, 1);
+const tetOn = () => Date.now() >= TET_FROM && Date.now() < TET_TO;
+const TET_LANTERN = `<svg width="22" height="32" viewBox="0 0 30 44" aria-hidden="true"><path d="M15 0v6" stroke="#e8b923" stroke-width="2"/><rect x="9" y="5" width="12" height="4" rx="1.5" fill="#e8b923"/><ellipse cx="15" cy="21" rx="12" ry="13" fill="#e02a2f" stroke="#e8b923" stroke-width="1.5"/><path d="M15 8v26M9 10c-3 7-3 17 0 22M21 10c3 7 3 17 0 22" stroke="#f6c945" stroke-width="1" fill="none" opacity=".8"/><rect x="9" y="33" width="12" height="4" rx="1.5" fill="#e8b923"/><path d="M12 37v6M15 37v7M18 37v6" stroke="#e8b923" stroke-width="1.5"/></svg>`;
+const TET_BLOSSOM = `<svg width="26" height="26" viewBox="-17 -17 34 34" aria-hidden="true"><g fill="#ffd23f" stroke="#e5a712" stroke-width=".8">${[0, 72, 144, 216, 288].map(a => `<circle cx="0" cy="-8" r="6.2" transform="rotate(${a})"/>`).join('')}</g><circle r="3.2" fill="#e8591a"/></svg>`;
+const TET_BLOSSOM_S = TET_BLOSSOM.replace('width="26" height="26"', 'width="14" height="14" style="margin-top:3px"');
 function viewHome() {
   if (isProd()) return viewHomeProd();
   const week = Date.now() - 7 * 86400000, mine = H.filter(h => new Date(h.date).getTime() >= week).length, waiting = H.filter(h => !h.sent).length;
